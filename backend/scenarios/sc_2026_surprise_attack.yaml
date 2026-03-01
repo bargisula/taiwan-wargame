@@ -1,0 +1,38 @@
+# 建議檔名：sc_2026_surprise_attack.yaml
+
+"scenario_id": "sc_2026_surprise_attack"
+"scenario_name": "2026 戰備突襲與快速動員情境"
+"description": ""
+"roc_preparation":
+  "mine_density": 10
+  "mine_type": "MIXED"
+  "reserve_mobilized": false
+  "ammo_stockpile_days": 15
+  "fuel_reserve_days": 60
+  "intelligence":
+    "quality": 0.5
+    "sources":
+      "own_capability": 0.5
+      "us_satellite": false
+      "us_awacs": false
+"pla_initial":
+  "strategy": "AMPHIBIOUS_ASSAULT"
+  "campaign_plan": "PINCER"
+  "intelligence":
+    "quality": 0.6
+    "sources":
+      "own_capability": 0.6
+      "cyber_warfare": false
+"third_party":
+  "us_japan_support":
+    "level": "NONE"
+    "intervention_day": null
+    "enabled_items": []
+"environment":
+  "weather_initial": "CLEAR"
+  "season": "SPRING"
+"events":
+  "random_events_enabled": true
+  "typhoon_probability": 0.15
+  "fifth_column_enabled": false
+"extensions": {}

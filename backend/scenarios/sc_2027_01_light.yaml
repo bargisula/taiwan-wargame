@@ -1,0 +1,40 @@
+# 建議檔名：sc_2027_01_light.yaml
+
+"scenario_id": "sc_2027_01_light"
+"scenario_name": "2027 兩棲強攻與灘頭突擊 (國際情報共享)"
+"description": "PLA 採取集中兵力突襲登陸，試圖快速搶灘建立灘頭之最直接作戰模式。 當前處於美日提供衛星與預警機實時情報，協助藍方進行源頭打擊預警。"
+"roc_preparation":
+  "mine_density": 40
+  "mine_type": "MIXED"
+  "reserve_mobilized": false
+  "ammo_stockpile_days": 30
+  "fuel_reserve_days": 60
+  "intelligence":
+    "quality": 0.8
+    "sources":
+      "own_capability": 0.5
+      "us_satellite": true
+      "us_awacs": true
+"pla_initial":
+  "strategy": "AMPHIBIOUS_ASSAULT"
+  "campaign_plan": "PINCER"
+  "intelligence":
+    "quality": 0.6
+    "sources":
+      "own_capability": 0.6
+      "cyber_warfare": false
+"third_party":
+  "us_japan_support":
+    "level": "LIGHT"
+    "intervention_day": 5
+    "enabled_items":
+    - "satellite_intel"
+    - "awacs_support"
+"environment":
+  "weather_initial": "CLEAR"
+  "season": "SPRING"
+"events":
+  "random_events_enabled": true
+  "typhoon_probability": 0.15
+  "fifth_column_enabled": false
+"extensions": {}

@@ -1,0 +1,100 @@
+# scenarios/support_items_library.yaml
+# 美日支援項目庫 - 可動態新增，無需改程式碼
+
+support_items:
+
+  satellite_intel:
+    name: "衛星情報支援"
+    category: "情報"
+    effects:
+      roc_intelligence_quality: 0.15
+      roc_hit_rate: 0.20
+    description: "美軍提供即時衛星影像與目標定位資訊"
+
+  awacs_support:
+    name: "空中預警支援"
+    category: "情報"
+    effects:
+      roc_intelligence_quality: 0.10
+      roc_air_detection_range: 0.30
+    description: "E-2D/E-7 預警機提供空中態勢感知"
+
+  logistics_support:
+    name: "補給運輸支援"
+    category: "後勤"
+    effects:
+      roc_supply_speed: 0.40
+      roc_ammo_stockpile_days: 15.0
+    description: "C-17/C-130 運輸機補給彈藥與物資"
+
+  medical_evacuation:
+    name: "醫療後送支援"
+    category: "後勤"
+    effects:
+      roc_casualty_recovery: 0.25
+      roc_morale: 0.10
+    description: "醫療直升機與野戰醫院支援"
+
+  electronic_warfare:
+    name: "電子戰支援"
+    category: "作戰"
+    effects:
+      pla_radar_efficiency: -0.30
+      pla_communication: -0.25
+    description: "EA-18G 電戰機執行電子干擾與壓制"
+
+  cyber_defense:
+    name: "網路防禦支援"
+    category: "作戰"
+    effects:
+      pla_cyber_attack_effectiveness: -0.40
+      roc_c2_resilience: 0.20
+    description: "美國網戰司令部協助防禦關鍵基礎設施"
+
+  submarine_patrol:
+    name: "潛艦巡邏支援"
+    category: "海軍"
+    effects:
+      pla_naval_transport_efficiency: -0.25
+      pla_fleet_attrition: 0.15
+    description: "美軍核潛艦在台灣海峽周邊巡邏"
+
+  air_refueling:
+    name: "空中加油支援"
+    category: "空軍"
+    effects:
+      roc_air_sortie_rate: 0.30
+      roc_air_patrol_duration: 0.50
+    description: "KC-135 空中加油機延長空軍作戰半徑"
+
+  anti_ship_missile:
+    name: "反艦飛彈支援"
+    category: "海軍"
+    effects:
+      pla_fleet_attrition: 0.20
+      pla_landing_success_rate: -0.15
+    description: "提供 LRASM/Harpoon 反艦飛彈"
+
+  mine_warfare:
+    name: "水雷作戰支援"
+    category: "海軍"
+    effects:
+      pla_naval_transport_efficiency: -0.20
+      roc_mine_density_bonus: 15.0
+    description: "美軍協助佈設智慧型水雷封鎖航道"
+
+  air_defense_upgrade:
+    name: "防空系統升級"
+    category: "防空"
+    effects:
+      roc_air_defense_effectiveness: 0.25
+      pla_air_sortie_attrition: 0.10
+    description: "提供 PAC-3/THAAD 防空系統"
+
+  jsow_munitions:
+    name: "精準彈藥供應"
+    category: "彈藥"
+    effects:
+      roc_hit_rate: 0.15
+      roc_ammo_stockpile_days: 10.0
+    description: "供應 JSOW/JDAM 等精準導引彈藥"

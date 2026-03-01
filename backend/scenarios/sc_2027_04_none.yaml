@@ -1,0 +1,38 @@
+# 建議檔名：sc_2027_04_none.yaml
+
+"scenario_id": "sc_2027_04_none"
+"scenario_name": "2027 灰色行動與聯合戰略封鎖 (藍方獨立防禦)"
+"description": "戰前執行經濟施壓與假訊息削弱士氣；戰時實施聯合封鎖阻斷補給能量。 當前處於美日不進行軍事介入，測試 ROC 在孤立狀態下的防衛韌性。"
+"roc_preparation":
+  "mine_density": 40
+  "mine_type": "MIXED"
+  "reserve_mobilized": false
+  "ammo_stockpile_days": 20
+  "fuel_reserve_days": 60
+  "intelligence":
+    "quality": 0.5
+    "sources":
+      "own_capability": 0.5
+      "us_satellite": false
+      "us_awacs": false
+"pla_initial":
+  "strategy": "BLOCKADE"
+  "campaign_plan": "PINCER"
+  "intelligence":
+    "quality": 0.6
+    "sources":
+      "own_capability": 0.6
+      "cyber_warfare": true
+"third_party":
+  "us_japan_support":
+    "level": "NONE"
+    "intervention_day": null
+    "enabled_items": []
+"environment":
+  "weather_initial": "CLEAR"
+  "season": "SPRING"
+"events":
+  "random_events_enabled": true
+  "typhoon_probability": 0.15
+  "fifth_column_enabled": false
+"extensions": {}

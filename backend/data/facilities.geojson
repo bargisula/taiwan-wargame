@@ -1,0 +1,1357 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_HUIAN_AFB",
+        "name": "惠安空軍基地",
+        "name_en": "Huian Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 90,
+        "hardness": 45,
+        "capacity": "36 fighters",
+        "notes": "前線機場，距台灣極近",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7997,
+          25.0314
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_LONGTIAN_AFB",
+        "name": "龍田空軍基地",
+        "name_en": "Longtian Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 88,
+        "hardness": 45,
+        "capacity": "24 fighters",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          119.4628,
+          25.5742
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_ZHANGZHOU_AFB",
+        "name": "漳州空軍基地",
+        "name_en": "Zhangzhou Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 85,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          117.6536,
+          24.5644
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_LIANCHENG_AFB",
+        "name": "連城空軍基地",
+        "name_en": "Liancheng Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 82,
+        "hardness": 70,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.7553,
+          25.6761
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_XIAMEN_NB",
+        "name": "廈門海軍基地",
+        "name_en": "Xiamen Naval Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 85,
+        "hardness": 35,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.0641,
+          24.4722
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_SANDUAO_NB",
+        "name": "三都澳海軍基地",
+        "name_en": "Sanduao Naval Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 92,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          119.7402,
+          26.6508
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_FUZHOU_MISSILE",
+        "name": "福州導彈旅陣地",
+        "name_en": "Fuzhou Missile Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 90,
+        "hardness": 60,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          119.2978,
+          26.0742
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_DONGSHAN_CAMP",
+        "name": "東山島登陸訓練場",
+        "name_en": "Dongshan Training Camp",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 80,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          117.42,
+          23.66
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_PUTIAN_RADAR",
+        "name": "莆田雷達站",
+        "name_en": "Putian Radar Station",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "CN_FUJIAN",
+        "strategic_value": 75,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          119.01,
+          25.43
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_ZHOUSHAN_NB",
+        "name": "舟山海軍基地",
+        "name_en": "Zhoushan Naval Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 95,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.148,
+          29.988
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_LUQIAO_AFB",
+        "name": "台州路橋空軍基地",
+        "name_en": "Luqiao Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 85,
+        "hardness": 45,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.428,
+          28.563
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_QUZHOU_AFB",
+        "name": "衢州空軍基地",
+        "name_en": "Quzhou Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 80,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.899,
+          28.965
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_WENZHOU_NB",
+        "name": "溫州海軍碼頭",
+        "name_en": "Wenzhou Naval Port",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 75,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.648,
+          28.016
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_NINGBO_AFB",
+        "name": "寧波莊橋空軍基地",
+        "name_en": "Ningbo Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 80,
+        "hardness": 45,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.463,
+          29.825
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_JIAXING_AFB",
+        "name": "嘉興空軍基地",
+        "name_en": "Jiaxing Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 75,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.68,
+          30.71
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_YIWU_AFB",
+        "name": "義烏空軍基地",
+        "name_en": "Yiwu Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_ZHEJIANG",
+        "strategic_value": 70,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.03,
+          29.34
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_SHANTOU_NB",
+        "name": "汕頭海軍基地",
+        "name_en": "Shantou Naval Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 82,
+        "hardness": 35,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.685,
+          23.351
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_WAISHA_AFB",
+        "name": "汕頭外砂空軍基地",
+        "name_en": "Waisha Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 85,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.761,
+          23.43
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_HUANGPI_AFB",
+        "name": "揭陽普寧空軍基地",
+        "name_en": "Huangpi Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 75,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.505,
+          23.551
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_MEIZHOU_AFB",
+        "name": "梅州空軍基地",
+        "name_en": "Meizhou Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 70,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.101,
+          24.265
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_MEIZHOU_RADAR",
+        "name": "梅州遠程雷達站",
+        "name_en": "Meizhou Radar Station",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 85,
+        "hardness": 60,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.12,
+          24.26
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_XINGNING_AFB",
+        "name": "興寧空軍基地",
+        "name_en": "Xingning Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 70,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.75,
+          24.15
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_HUIZHOU_AFB",
+        "name": "惠州空軍基地",
+        "name_en": "Huizhou Air Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 75,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.6,
+          23.05
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_CHAOZHOU_MISSILE",
+        "name": "潮州導彈營部",
+        "name_en": "Chaozhou Missile Base",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 80,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.63,
+          23.66
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_NAN_AO_RADAR",
+        "name": "南澳島雷達站",
+        "name_en": "Nanao Radar Station",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 80,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          117.02,
+          23.42
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PLA_SHANWEI_NB",
+        "name": "汕尾海軍前哨",
+        "name_en": "Shanwei Naval Outpost",
+        "country": "CN",
+        "side": "PLA",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "CN_GUANGDONG",
+        "strategic_value": 70,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#ff0000",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.36,
+          22.78
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_KADENA_AB",
+        "name": "嘉手納空軍基地",
+        "name_en": "Kadena Air Base",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 100,
+        "hardness": 60,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.767,
+          26.355
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_FUTENMA_MCAS",
+        "name": "普天間飛行場",
+        "name_en": "MCAS Futenma",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 85,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.758,
+          26.275
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_WHITE_BEACH_NB",
+        "name": "白灘海軍基地",
+        "name_en": "White Beach Naval Facility",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 90,
+        "hardness": 35,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.915,
+          26.3
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_NAHA_AB",
+        "name": "那霸空軍基地",
+        "name_en": "JASDF Naha Air Base",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 92,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.645,
+          26.205
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_CAMP_SCHWAB",
+        "name": "施瓦布軍營",
+        "name_en": "Camp Schwab",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 75,
+        "hardness": 45,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          128.041,
+          26.525
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_CAMP_HANSEN",
+        "name": "漢森軍營",
+        "name_en": "Camp Hansen",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 70,
+        "hardness": 45,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.915,
+          26.455
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_YONAGUNI_RADAR",
+        "name": "與那國島雷達站",
+        "name_en": "Yonaguni Coast Observation Unit",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 85,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          123.011,
+          24.467
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_MIYAKO_MISSILE",
+        "name": "宮古島導彈基地",
+        "name_en": "JGSDF Camp Miyako",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 90,
+        "hardness": 55,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          125.335,
+          24.785
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_ISHIGAKI_CAMP",
+        "name": "石垣島駐屯地",
+        "name_en": "Camp Ishigaki",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 88,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.205,
+          24.395
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_TORII_STATION",
+        "name": "鳥居通訊站",
+        "name_en": "Torii Station",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 80,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.73,
+          26.38
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_CAMP_FOSTER",
+        "name": "福斯特軍營",
+        "name_en": "Camp Foster",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 80,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.78,
+          26.3
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_OKINAWA_RADAR",
+        "name": "南城市知念雷達站",
+        "name_en": "Chinen Radar Station",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "JP_OKINAWA",
+        "strategic_value": 75,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.81,
+          26.16
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_KANOYA_AB",
+        "name": "鹿屋航空基地",
+        "name_en": "Kanoya Air Base",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "JP_KAGOSHIMA",
+        "strategic_value": 85,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.845,
+          31.365
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_AMAMI_MISSILE",
+        "name": "奄美大島駐屯地",
+        "name_en": "Camp Amami",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "JP_KAGOSHIMA",
+        "strategic_value": 82,
+        "hardness": 50,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          129.435,
+          28.435
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_MAGESHIMA_BASE",
+        "name": "馬毛島訓練基地",
+        "name_en": "Mageshima Base",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "JP_KAGOSHIMA",
+        "strategic_value": 80,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.855,
+          30.735
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_TANEGASHIMA_SPACE",
+        "name": "種子島宇宙中心",
+        "name_en": "Tanegashima Space Center",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "JP_KAGOSHIMA",
+        "strategic_value": 70,
+        "hardness": 20,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.955,
+          30.375
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "JP_NYUTABARU_AB",
+        "name": "新田原空軍基地",
+        "name_en": "Nyutabaru Air Base",
+        "country": "JP",
+        "side": "JAPAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "JP_KAGOSHIMA",
+        "strategic_value": 85,
+        "hardness": 45,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#3b82f6",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          131.45,
+          32.08
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_CLARK_AB",
+        "name": "克拉克空軍基地",
+        "name_en": "Clark Air Base",
+        "country": "PH",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 85,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.559,
+          15.185
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_SUBIC_NB",
+        "name": "蘇比克灣港",
+        "name_en": "Subic Bay",
+        "country": "PH",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 88,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#0000ff",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.278,
+          14.821
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_BASA_AB",
+        "name": "巴薩空軍基地",
+        "name_en": "Basa Air Base",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 75,
+        "hardness": 35,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.485,
+          14.985
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_LAL_LO_AFB",
+        "name": "拉洛機場",
+        "name_en": "Lal-lo Airport",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 80,
+        "hardness": 25,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.755,
+          18.175
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_MAVULIS_POST",
+        "name": "雅米島前哨站",
+        "name_en": "Mavulis Island Station",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 75,
+        "hardness": 20,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.955,
+          21.115
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_LAOAG_AB",
+        "name": "佬沃空軍機場",
+        "name_en": "Laoag Airport",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 70,
+        "hardness": 25,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.532,
+          18.178
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_FORT_MAGSAYSAY",
+        "name": "麥格塞塞堡軍營",
+        "name_en": "Fort Magsaysay",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 70,
+        "hardness": 40,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.08,
+          15.44
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_CASIGURAN_NB",
+        "name": "卡西古蘭海軍基地",
+        "name_en": "Casiguran Naval Base",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 65,
+        "hardness": 30,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.12,
+          16.27
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PH_ITBAYAT_RADAR",
+        "name": "伊特巴亞特雷達站",
+        "name_en": "Itbayat Radar",
+        "country": "PH",
+        "side": "PHILIPPINES",
+        "category": "MILITARY",
+        "sub_category": "RADAR",
+        "territory_id": "PH_NORTH_LUZON",
+        "strategic_value": 75,
+        "hardness": 25,
+        "capacity": "",
+        "notes": "",
+        "marker-color": "#00ff00",
+        "marker-size": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.84,
+          20.78
+        ]
+      }
+    }
+  ]
+}

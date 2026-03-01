@@ -1,0 +1,40 @@
+# 建議檔名：sc_2028_05_light.yaml
+
+"scenario_id": "sc_2028_05_light"
+"scenario_name": "2028 全頻譜聯合混合戰爭 (國際情報共享)"
+"description": "最複雜之組合拳：結合網路戰、灰色行動、封鎖、特戰及大規模兩棲侵攻。 當前處於美日提供衛星與預警機實時情報，協助藍方進行源頭打擊預警。"
+"roc_preparation":
+  "mine_density": 40
+  "mine_type": "MIXED"
+  "reserve_mobilized": false
+  "ammo_stockpile_days": 20
+  "fuel_reserve_days": 60
+  "intelligence":
+    "quality": 0.8
+    "sources":
+      "own_capability": 0.5
+      "us_satellite": true
+      "us_awacs": true
+"pla_initial":
+  "strategy": "HYBRID"
+  "campaign_plan": "PINCER"
+  "intelligence":
+    "quality": 0.6
+    "sources":
+      "own_capability": 0.6
+      "cyber_warfare": true
+"third_party":
+  "us_japan_support":
+    "level": "LIGHT"
+    "intervention_day": 14
+    "enabled_items":
+    - "satellite_intel"
+    - "awacs_support"
+"environment":
+  "weather_initial": "CLEAR"
+  "season": "SPRING"
+"events":
+  "random_events_enabled": true
+  "typhoon_probability": 0.15
+  "fifth_column_enabled": true
+"extensions": {}

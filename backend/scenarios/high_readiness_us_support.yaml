@@ -1,0 +1,51 @@
+# scenarios/high_readiness_us_support.yaml
+# 高度戒備 + 美日中度支援
+
+scenario_id: "high_readiness_us_support"
+scenario_name: "高度戒備 + 美日支援"
+description: "台灣高度戒備狀態，美日提供中度軍事支援，測試聯合防禦效能"
+
+roc_preparation:
+  mine_density: 75
+  mine_type: "MIXED"
+  reserve_mobilized: true
+  ammo_stockpile_days: 60
+  fuel_reserve_days: 90
+  intelligence:
+    quality: 0.8
+    sources:
+      own_capability: 0.65
+      us_satellite: true
+      us_awacs: true
+
+pla_initial:
+  strategy: "AMPHIBIOUS_ASSAULT"
+  campaign_plan: "PINCER"
+  intelligence:
+    quality: 0.7
+    sources:
+      own_capability: 0.7
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "MEDIUM"
+    intervention_day: 3
+    enabled_items:
+      - satellite_intel
+      - awacs_support
+      - logistics_support
+      - electronic_warfare
+      - submarine_patrol
+      - air_defense_upgrade
+
+environment:
+  weather_initial: "CLOUDY"
+  season: "AUTUMN"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.05
+  fifth_column_enabled: true
+
+extensions: {}

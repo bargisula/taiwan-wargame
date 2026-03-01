@@ -1,0 +1,50 @@
+# scenarios/gray_zone_30days.yaml
+# 灰色地帶 - 30天封鎖後開戰，補給與士氣已被削弱
+
+scenario_id: "gray_zone_30days"
+scenario_name: "30天封鎖後開戰"
+description: "PLA先執行30天海上封鎖，台灣補給與民心已受損後才發動攻擊"
+
+roc_preparation:
+  mine_density: 45
+  mine_type: "MIXED"
+  reserve_mobilized: true
+  ammo_stockpile_days: 20
+  fuel_reserve_days: 35
+  intelligence:
+    quality: 0.6
+    sources:
+      own_capability: 0.55
+      us_satellite: false
+      us_awacs: false
+
+pla_initial:
+  strategy: "AMPHIBIOUS_ASSAULT"
+  campaign_plan: "PINCER"
+  intelligence:
+    quality: 0.75
+    sources:
+      own_capability: 0.7
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "LIGHT"
+    intervention_day: 5
+    enabled_items:
+      - satellite_intel
+      - cyber_defense
+
+environment:
+  weather_initial: "CLOUDY"
+  season: "SUMMER"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.25
+  fifth_column_enabled: true
+
+extensions:
+  gray_zone_days: 30
+  pre_war_supply_loss_pct: 15
+  pre_war_morale_loss: 10

@@ -1,0 +1,38 @@
+scenario_id: "decapitation_winter_2028"
+scenario_name: "2028 冬季斬首與特種突擊情境"
+description: "PLA 趁冬季風暴期間發動斬首行動，目標直取台北。ROC 處於中度準備，美日僅提供初步情報支援與網路防禦。"
+roc_preparation:
+  mine_density: 30
+  mine_type: "ANTI_PERSONNEL"
+  reserve_mobilized: false
+  ammo_stockpile_days: 30
+  fuel_reserve_days: 45
+  intelligence:
+    quality: 0.6
+    sources:
+      own_capability: 0.6
+      us_satellite: true
+      us_awacs: false
+pla_initial:
+  strategy: "DECAPITATION"
+  campaign_plan: "DIRECT_NORTH"
+  intelligence:
+    quality: 0.75
+    sources:
+      own_capability: 0.7
+      cyber_warfare: true
+third_party:
+  us_japan_support:
+    level: "LIGHT"
+    intervention_day: 2
+    enabled_items:
+      - "satellite_intel"
+      - "cyber_defense"
+environment:
+  weather_initial: "STORM"
+  season: "WINTER"
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.01
+  fifth_column_enabled: true
+extensions: {}

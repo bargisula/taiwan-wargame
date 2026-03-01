@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台海兵棋推演 — 模擬方法論</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --accent: #3fb950;
+    --accent-dim: #1a3326;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --yellow: #d29922;
+    --orange: #e3813a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .page { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  h2 { font-size: 1.3rem; font-weight: 600; color: var(--accent); margin: 40px 0 14px;
+       padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 22px 0 10px; color: var(--blue); }
+  p  { color: var(--muted); margin-bottom: 10px; }
+  code { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.85em;
+         background: var(--surface); padding: 1px 5px; border-radius: 4px;
+         color: var(--accent); border: 1px solid var(--border); }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 32px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; font-size: 0.88rem; }
+  thead tr { background: var(--surface); }
+  th { text-align: left; padding: 9px 12px; color: var(--accent); font-weight: 600;
+       border-bottom: 2px solid var(--border); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: rgba(63,185,80,0.04); }
+  .val { font-family: monospace; color: var(--yellow); font-size: 0.85em; }
+  .effect-pos { color: var(--accent); }
+  .effect-neg { color: var(--red); }
+  .effect-neu { color: var(--muted); }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.78em;
+          font-weight: 600; margin-right: 4px; }
+  .chip-g { background: #1a3326; color: var(--accent); border: 1px solid #2ea043; }
+  .chip-r { background: #3d1f1f; color: var(--red); border: 1px solid #f85149; }
+  .chip-b { background: #1c2d41; color: var(--blue); border: 1px solid #58a6ff; }
+  .chip-y { background: #2e2616; color: var(--yellow); border: 1px solid var(--yellow); }
+  .chip-o { background: #2e1f10; color: var(--orange); border: 1px solid var(--orange); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+          padding: 18px 20px; margin-bottom: 16px; }
+  .card h3 { margin-top: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media(max-width:700px) { .cols, .cols3 { grid-template-columns: 1fr; } }
+  .formula { background: #0d1f12; border: 1px solid var(--accent); border-radius: 8px;
+             padding: 12px 16px; font-family: monospace; font-size: 0.87rem;
+             color: var(--accent); margin: 12px 0; white-space: pre-wrap; }
+  .note { background: #1c2d41; border-left: 3px solid var(--blue); padding: 10px 14px;
+          border-radius: 0 6px 6px 0; margin: 12px 0; font-size: 0.87rem; color: var(--muted); }
+  .warn { background: #2e1f10; border-left: 3px solid var(--orange); padding: 10px 14px;
+          border-radius: 0 6px 6px 0; margin: 12px 0; font-size: 0.87rem; color: var(--muted); }
+  .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+         padding: 18px 24px; margin-bottom: 36px; }
+  .toc ul { list-style: none; column-count: 2; }
+  .toc li { padding: 3px 0; }
+  .toc a { color: var(--blue); text-decoration: none; font-size: 0.9rem; }
+  .toc a:hover { color: var(--accent); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+  .new-badge { display: inline-block; font-size: 0.7em; background: #1a3326;
+               color: var(--accent); border: 1px solid #2ea043; border-radius: 4px;
+               padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+  .feature-card { background: linear-gradient(135deg, #1a1f0a 0%, #0d1117 100%);
+                  border: 2px solid var(--yellow); border-radius: 12px;
+                  padding: 16px 20px; margin: -4px 0 20px;
+                  box-shadow: 0 0 16px rgba(210,153,34,0.18); }
+  .feature-card.nuclear { background: linear-gradient(135deg, #1f0a0a 0%, #0d1117 100%);
+                  border-color: var(--red);
+                  box-shadow: 0 0 16px rgba(248,81,73,0.18); }
+  .feature-card h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; color: var(--yellow); }
+  .feature-card.nuclear h4 { color: var(--red); }
+  .feature-card p { color: var(--muted); font-size: 0.87rem; margin: 0; }
+  .highlight-badge { display: inline-flex; align-items: center; gap: 4px;
+                     font-size: 0.78em; background: #2e2616; color: var(--yellow);
+                     border: 1px solid var(--yellow); border-radius: 4px;
+                     padding: 2px 8px; margin-left: 8px; vertical-align: middle;
+                     font-weight: 700; letter-spacing: 0.03em; }
+  .highlight-badge.nuclear { background: #3d1f1f; color: var(--red); border-color: var(--red); }
+  .str-bar { display: inline-block; height: 8px; background: var(--accent);
+             border-radius: 4px; vertical-align: middle; margin-left: 4px; }
+  .str-bar.mid { background: var(--yellow); }
+  .str-bar.low { background: var(--red); }
+  .unit-chip { display: inline-block; font-size: 0.75em; padding: 1px 6px;
+               border-radius: 3px; font-weight: 600; margin: 1px; }
+  .u-ground { background: #1a2e1a; color: #7ee787; border: 1px solid #2ea043; }
+  .u-air { background: #1c2d41; color: #79c0ff; border: 1px solid #388bfd; }
+  .u-naval { background: #0d2137; color: #58a6ff; border: 1px solid #1f6feb; }
+  .u-missile { background: #3d1f1f; color: #ffa198; border: 1px solid #f85149; }
+  .u-special { background: #2e2616; color: #e3b341; border: 1px solid #d29922; }
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>&#128506;&#65039; 台海兵棋推演 — 模擬方法論</h1>
+  <p class="subtitle">本文件完整說明系統架構、所有可設定參數的定義與效果，以及戰鬥引擎的數學模型。<br>
+  <span style="color:var(--orange)">v2.0</span> — 新增：颱風動態路徑、斬首行動、封鎖能源系統、核武選項、四種新結局類型。</p>
+
+  <div class="toc">
+    <strong style="color:var(--text)">目錄</strong>
+    <ul>
+      <li><a href="#arch">1. 系統架構</a></li>
+      <li><a href="#time">2. 時間結構</a></li>
+      <li><a href="#scenario">3. 情境參數</a></li>
+      <li><a href="#roc">3a. ROC 準備度</a></li>
+      <li><a href="#pla">3b. PLA 初始設定</a></li>
+      <li><a href="#third">3c. 第三方介入</a></li>
+      <li><a href="#env">3d. 環境條件</a></li>
+      <li><a href="#oob">3e. 初始兵力編成 (OOB)</a></li>
+      <li><a href="#phases">4. 十三大戰鬥階段</a></li>
+      <li><a href="#matchup">5. 兵種對戰矩陣</a></li>
+      <li><a href="#supply">6. 補給後勤</a></li>
+      <li><a href="#victory">7. 勝負判定</a></li>
+      <li><a href="#typhoon">8. 颱風動態路徑 ✦ <span style="color:var(--yellow);font-weight:700">★</span></a></li>
+      <li><a href="#decap">9. 斬首行動 ✦</a></li>
+      <li><a href="#blockade">10. 封鎖能源系統 ✦</a></li>
+      <li><a href="#nuclear">11. 核武選項 ✦ <span style="color:var(--red);font-weight:700">☢</span></a></li>
+      <li><a href="#monte">12. 蒙地卡羅</a></li>
+    </ul>
+  </div>
+
+  <h2 id="arch">1. 系統架構</h2>
+  <p>系統由三層組成：<strong>情境設定</strong>（scenario）定義初始條件，<strong>模擬引擎</strong>（simulation_engine）按回合執行戰鬥邏輯，<strong>蒙地卡羅層</strong>以不同亂數種子重複執行取得統計分佈。</p>
+  <div class="cols3">
+    <div class="card">
+      <h3>&#128203; 情境層</h3>
+      <p>定義雙方兵力、戰術意圖、後勤準備與外部因素。所有參數儲存為 JSON，版本化管理，可重現。</p>
+    </div>
+    <div class="card">
+      <h3>&#9881;&#65039; 引擎層</h3>
+      <p>每回合依序執行 13 個階段，使用確定性公式 + 有界亂數。所有魔法數字外部化至 <code>combat_config.yaml</code>。</p>
+    </div>
+    <div class="card">
+      <h3>&#128202; 統計層</h3>
+      <p>以 200 個亂數種子重複執行，取 ROC 勝率、平均持續天數、各勝負條件觸發率等統計指標。</p>
+    </div>
+  </div>
+
+  <h2 id="time">2. 時間結構</h2>
+  <p>模擬以「回合（turn）」為基本單位，每 3 回合 = 1 天，最多 90 回合（30 天）。</p>
+  <table>
+    <thead><tr><th>順序</th><th>階段名稱</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>颱風路徑移動 <span class="new-badge">NEW</span></td><td>動態颱風路徑每回合向目標區域推進，以 Haversine 距離計算各地區影響係數</td></tr>
+      <tr><td>1</td><td>天氣判定</td><td>依機率轉變天氣狀態；颱風路徑啟用時跳過隨機颱風機制</td></tr>
+      <tr><td>2</td><td>國際介入</td><td>檢查美日是否到達設定介入天數，觸發支援效果</td></tr>
+      <tr><td>3</td><td>事件引擎</td><td>解析本回合隨機事件，更新 ActiveEffect 並重建 context</td></tr>
+      <tr><td>4</td><td>飛彈前置打擊</td><td>PLA 飛彈部隊攻擊台灣防空/雷達/機場設施</td></tr>
+      <tr><td>5</td><td>空降投送</td><td>PLA 空降旅傘降，ROC 防空攔截</td></tr>
+      <tr><td>6</td><td>空戰</td><td>ROC 防空攔截 + PLA 空對地打擊</td></tr>
+      <tr><td>7</td><td>海上交戰</td><td>雙向海戰（ROC 海軍/潛艦/岸置飛彈 vs PLA 艦隊）+ 艦砲對陸支援</td></tr>
+      <tr><td>8</td><td>兩棲登陸</td><td>灘頭戰鬥三階段（AT_SEA → BEACH → CONSOLIDATING）</td></tr>
+      <tr><td>9</td><td>地面戰鬥</td><td>雙方消耗戰 + 砲兵覆蓋 + 空對地支援</td></tr>
+      <tr><td>10</td><td>後勤回合</td><td>彈藥消耗、補給、地雷觸發、士氣恢復</td></tr>
+      <tr><td>11</td><td>斬首行動 <span class="new-badge">NEW</span></td><td>三階段政治瓦解策略（電磁壓制 → 精準打擊 → 特種滲透）</td></tr>
+      <tr><td>12</td><td>封鎖能源消耗 <span class="new-badge">NEW</span></td><td>海上封鎖每回合消耗能源儲備，士氣隨之下滑</td></tr>
+      <tr><td>13</td><td>核武評估 <span class="new-badge">NEW</span></td><td>PLA 陷入絕境時評估是否對美軍發動核打擊</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="scenario">3. 情境參數</h2>
+  <p>情境設定決定模擬的初始條件。以下列出所有參數、可選值及其在引擎中的具體效果。</p>
+
+  <h2 id="roc">3a. ROC 準備度 <code>roc_preparation</code></h2>
+
+  <h3>佈雷密度 <code>mine_density</code></h3>
+  <table>
+    <thead><tr><th>參數</th><th>類型</th><th>範圍</th><th>引擎效果</th></tr></thead>
+    <tbody>
+      <tr><td><code>mine_density</code></td><td>整數</td><td>0 – 100</td>
+        <td>灘頭地雷觸發機率 = <code>mine_density × 0.005</code>；T1 奇襲情境下再乘 <code>mine_surprise_factor</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>水雷類型 <code>mine_type</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>傷害範圍（每次觸發）</th><th>適用目標</th></tr></thead>
+    <tbody>
+      <tr><td><code>MIXED</code>（預設）</td><td class="val">10 – 25%</td><td>通用</td></tr>
+      <tr><td><code>ANTI_TANK</code></td><td class="val">20 – 40%</td><td>裝甲車輛</td></tr>
+      <tr><td><code>ANTI_PERSONNEL</code></td><td class="val">10 – 25%</td><td>步兵</td></tr>
+    </tbody>
+  </table>
+
+  <h3>後備動員 <code>reserve_mobilized</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>引擎效果</th></tr></thead>
+    <tbody>
+      <tr><td><code>true</code></td><td>初始士氣基準值 = <span class="val">0.90</span></td></tr>
+      <tr><td><code>false</code></td><td>初始士氣基準值 = <span class="val">0.75</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>彈藥儲備 <code>ammo_stockpile_days</code> / 燃料儲備 <code>fuel_reserve_days</code></h3>
+  <table>
+    <thead><tr><th>參數</th><th>單位</th><th>引擎效果</th></tr></thead>
+    <tbody>
+      <tr><td><code>ammo_stockpile_days</code></td><td>天（0–365）</td>
+        <td>決定各彈藥庫存初始比例，值越高則每回合消耗至耗盡所需時間越長</td></tr>
+      <tr><td><code>fuel_reserve_days</code></td><td>天（0–365）</td>
+        <td>ROC 空軍出擊率線性遞減觸發點 = <code>fuel_reserve_days × 0.70</code>；超過此天數後空軍出擊率按比例衰減，最低至 <span class="val">40%</span></td></tr>
+    </tbody>
+  </table>
+  <div class="formula">fuel_air_mult = max(0.40, 1.0 − (current_day − threshold) / threshold)
+其中 threshold = fuel_reserve_days × 0.70</div>
+
+  <h3>領導人風格 <code>roc_preparation.leadership</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>說明</th><th>初始士氣調整</th></tr></thead>
+    <tbody>
+      <tr><td><code>WEAK</code></td><td>保守/軟弱政府，反應遲緩，動員不足</td>
+        <td><span class="effect-neg">基準 − 0.10（最低 0.40）</span></td></tr>
+      <tr><td><code>MODERATE</code>（預設）</td><td>穩健，標準動員能力</td>
+        <td><span class="effect-neu">無調整</span></td></tr>
+      <tr><td><code>STRONG</code></td><td>強硬/堅定，提前動員，民心穩定</td>
+        <td><span class="effect-pos">基準 + 0.10（最高 1.0）</span></td></tr>
+    </tbody>
+  </table>
+  <div class="note">基準值由 <code>reserve_mobilized</code> 決定（true = 0.90，false = 0.75），再疊加領導人調整。</div>
+
+  <hr>
+
+  <h2 id="pla">3b. PLA 初始設定 <code>pla_initial</code></h2>
+
+  <h3>戰役策略 <code>strategy</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td><code>AMPHIBIOUS_ASSAULT</code></td><td>傳統兩棲突擊，啟用全部海上運輸與登陸邏輯</td></tr>
+      <tr><td><code>BLOCKADE</code></td><td>海上封鎖，不進行登陸；封鎖時間與能源消耗決定勝負</td></tr>
+      <tr><td><code>MISSILE_COERCION</code></td><td>純飛彈脅迫，無兩棲行動</td></tr>
+      <tr><td><code>MISSILE_STRIKE</code></td><td>飛彈先制，飛彈消耗量更大，後續銜接登陸</td></tr>
+      <tr><td><code>DECAPITATION</code></td><td>斬首行動，三階段政治瓦解策略，優先啟用斬首系統</td></tr>
+      <tr><td><code>HYBRID</code></td><td>混合作戰，飛彈+海上封鎖+局部兩棲</td></tr>
+    </tbody>
+  </table>
+
+  <h3>主攻方向 <code>campaign_plan</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>說明</th><th>運輸船部署</th></tr></thead>
+    <tbody>
+      <tr><td><code>DIRECT_NORTH</code></td><td>直攻北部（台北方向）</td><td>全部配置 NORTH</td></tr>
+      <tr><td><code>DIRECT_SOUTH</code></td><td>直攻南部（高雄方向）</td><td>全部配置 SOUTH</td></tr>
+      <tr><td><code>PINCER</code></td><td>南北鉗形包圍</td><td>依序輪流 NORTH / SOUTH</td></tr>
+      <tr><td><code>ENVELOPMENT</code></td><td>東岸包圍迂迴</td><td>依序輪流 NORTH / EAST</td></tr>
+    </tbody>
+  </table>
+
+  <h3>奇襲等級 <code>surprise_level</code></h3>
+  <p>僅影響第 1 回合（Turn 1），決定 ROC 海軍/岸置飛彈的反應能力。</p>
+  <table>
+    <thead><tr><th>值</th><th>T1 ROC 海軍&amp;岸置飛彈命中率</th><th>T1 水雷觸發率</th></tr></thead>
+    <tbody>
+      <tr><td><code>NONE</code>（預設）</td><td class="val">× 1.00（正常）</td><td class="val">× 1.00</td></tr>
+      <tr><td><code>LOW</code></td><td class="val">× 0.85</td><td class="val">× 0.90</td></tr>
+      <tr><td><code>MEDIUM</code></td><td class="val">× 0.60</td><td class="val">× 0.75</td></tr>
+      <tr><td><code>HIGH</code></td><td><span class="effect-neg">跳過 T1 海軍&amp;岸置反應（= 0）</span></td><td class="val">× 0.50</td></tr>
+    </tbody>
+  </table>
+
+  <h3>領導人風格 <code>pla_initial.leadership</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>飛彈打擊強度</th><th>後續登陸波次</th></tr></thead>
+    <tbody>
+      <tr><td><code>CONSERVATIVE</code>（保守）</td>
+        <td><span class="effect-neg">× 0.70</span></td>
+        <td><span class="effect-neg">最大波次 − 1</span></td></tr>
+      <tr><td><code>CALCULATED</code>（算計，預設）</td>
+        <td><span class="effect-neu">× 1.00</span></td>
+        <td><span class="effect-neu">無調整</span></td></tr>
+      <tr><td><code>AGGRESSIVE</code>（激進）</td>
+        <td><span class="effect-pos">× 1.30</span></td>
+        <td><span class="effect-pos">最大波次 + 1</span></td></tr>
+    </tbody>
+  </table>
+  <div class="formula">飛彈每次消耗 = 基礎消耗率(0.20) / leadership_mult
+例：AGGRESSIVE → 消耗率 = 0.20 / 1.30 ≈ 0.154（相同庫存可打更多次）
+實際效果 = 每次打擊傷害更高，但庫存耗盡也更快</div>
+
+  <h3>斬首設定 <code>pla_initial.decapitation</code> <span class="new-badge">NEW</span></h3>
+  <p>策略為 <code>DECAPITATION</code> 時啟用，控制三階段斬首行動的細節參數。</p>
+  <table>
+    <thead><tr><th>參數</th><th>說明</th><th>預設值</th></tr></thead>
+    <tbody>
+      <tr><td><code>ew_suppression_turns</code></td><td>Phase 1 電磁壓制持續回合數</td><td class="val">4</td></tr>
+      <tr><td><code>precision_strike_turns</code></td><td>Phase 2 精準打擊持續回合數</td><td class="val">4</td></tr>
+      <tr><td><code>sf_insertion_probability</code></td><td>Phase 3 特種部隊滲透成功機率</td><td class="val">0.45</td></tr>
+      <tr><td><code>political_collapse_probability</code></td><td>滲透成功後每回合政治崩潰機率</td><td class="val">0.30</td></tr>
+    </tbody>
+  </table>
+
+  <h3>核武設定 <code>pla_initial.nuclear</code> <span class="new-badge">NEW</span></h3>
+  <table>
+    <thead><tr><th>參數</th><th>說明</th><th>預設值</th></tr></thead>
+    <tbody>
+      <tr><td><code>allowed</code></td><td>是否允許核武選項（必須顯式開啟）</td><td class="val">false</td></tr>
+      <tr><td><code>trigger_probability</code></td><td>觸發條件達成後每回合觸發機率（備用值，優先由 combat_config 控制）</td><td class="val">0.35</td></tr>
+      <tr><td><code>hit_probability</code></td><td>核打擊命中美軍航母的機率</td><td class="val">0.40</td></tr>
+    </tbody>
+  </table>
+
+  <hr>
+
+  <h2 id="third">3c. 第三方介入 <code>third_party</code></h2>
+
+  <h3>國際制裁強度 <code>international_sanctions</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>PLA 初始武器庫存</th><th>每回合 PLA 補給率</th></tr></thead>
+    <tbody>
+      <tr><td><code>NONE</code>（預設）</td><td class="val">× 1.00</td><td class="val">× 1.00</td></tr>
+      <tr><td><code>MODERATE</code></td><td class="val">× 1.00（初始不受影響）</td><td class="val">× 0.80</td></tr>
+      <tr><td><code>SEVERE</code></td><td class="val">× 0.80（初始庫存削減 20%）</td><td class="val">× 0.50</td></tr>
+    </tbody>
+  </table>
+  <div class="note">核武觸發後制裁自動升至 SEVERE，反映國際社會的強力反應。</div>
+
+  <h3>美日支援等級 <code>us_japan_support.level</code></h3>
+  <table>
+    <thead><tr><th>值</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td><code>NONE</code></td><td>無任何介入，ROC 獨自應戰</td></tr>
+      <tr><td><code>SYMBOLIC</code></td><td>象徵性表態，僅外交聲明，無軍事效果</td></tr>
+      <tr><td><code>LIGHT</code></td><td>提供情報與後勤支援</td></tr>
+      <tr><td><code>MEDIUM</code></td><td>提供裝備、彈藥補給、電戰支援</td></tr>
+      <tr><td><code>HEAVY</code></td><td>海空軍直接支援（封鎖 PLA 補給線）；可觸發 BLOCKADE 能源救援、核武評估</td></tr>
+      <tr><td><code>DIRECT</code></td><td>全面軍事介入，美軍直接參戰；可觸發 BLOCKADE 能源救援、核武評估</td></tr>
+    </tbody>
+  </table>
+
+  <h3>封鎖設定 <code>third_party.blockade</code> <span class="new-badge">NEW</span></h3>
+  <table>
+    <thead><tr><th>參數</th><th>說明</th><th>預設值</th></tr></thead>
+    <tbody>
+      <tr><td><code>energy_reserve_days</code></td><td>初始天然氣儲備天數（反映台灣實際 LNG 儲量約 14 天）</td><td class="val">14</td></tr>
+    </tbody>
+  </table>
+
+  <h3>介入天數 <code>intervention_day</code></h3>
+  <p>設定美日從第幾天開始介入。在此天數之前，支援效果不啟用；到達後立即全效觸發。</p>
+
+  <hr>
+
+  <h2 id="env">3d. 環境條件 <code>environment</code></h2>
+
+  <h3>季節 <code>season</code></h3>
+  <table>
+    <thead><tr><th>季節</th><th>登陸難度</th><th>颱風規模</th><th>海軍效能</th><th>適合登陸？</th></tr></thead>
+    <tbody>
+      <tr><td>春季（SPRING）</td><td class="val">× 1.00</td><td class="val">× 1.0</td><td class="val">× 1.00</td>
+        <td><span class="chip chip-y">普通</span></td></tr>
+      <tr><td>夏季（SUMMER）</td><td class="val">× 0.90</td><td class="val">× 2.0</td><td class="val">× 1.00</td>
+        <td><span class="chip chip-g">最佳（海況好但颱風風險高）</span></td></tr>
+      <tr><td>秋季（AUTUMN）</td><td class="val">× 1.10</td><td class="val">× 1.2</td><td class="val">× 0.95</td>
+        <td><span class="chip chip-y">普通</span></td></tr>
+      <tr><td>冬季（WINTER）</td><td class="val">× 1.40</td><td class="val">× 0.3</td><td class="val">× 0.85</td>
+        <td><span class="chip chip-r">最差（東北季風，海況惡劣）</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>天氣修正</h3>
+  <table>
+    <thead><tr><th>天氣</th><th>命中率</th><th>行動力</th><th>空軍出擊</th><th>海軍效能</th><th>登陸難度</th></tr></thead>
+    <tbody>
+      <tr><td>CLEAR</td><td class="val">× 1.00</td><td class="val">× 1.00</td><td class="val">× 1.00</td><td class="val">× 1.00</td><td class="val">× 1.00</td></tr>
+      <tr><td>RAIN</td><td class="val">× 0.85</td><td class="val">× 0.80</td><td class="val">× 0.60</td><td class="val">× 0.90</td><td class="val">× 1.20</td></tr>
+      <tr><td>STORM</td><td class="val">× 0.60</td><td class="val">× 0.50</td><td class="val">× 0.20</td><td class="val">× 0.50</td><td class="val">× 1.80</td></tr>
+      <tr><td>TYPHOON</td><td class="val">× 0.30</td><td class="val">× 0.20</td><td class="val">× 0.00</td><td class="val">× 0.10</td><td class="val">× 3.00</td></tr>
+    </tbody>
+  </table>
+  <div class="note">啟用颱風動態路徑時，TYPHOON 天氣由系統依路徑自動產生，各地區影響強度依距離衰減，非全島均一。</div>
+
+  <hr>
+
+  <h2 id="oob">3e. 初始兵力編成（Order of Battle）</h2>
+  <p>以下為模擬預設部隊配置，數值來源：<code>oob_config.yaml</code>。兵力值（Str）為 0–1 正規化數值。PLA 登陸部隊在運輸艦鞏固階段（CONSOLIDATING）動態生成，不計入初始。</p>
+
+  <div class="cols">
+    <div>
+      <h3 style="color:var(--accent)">🇹🇼 中華民國（ROC）— 16 個單位</h3>
+      <table>
+        <thead><tr><th>部隊名稱</th><th>兵種</th><th>編制</th><th>地區</th><th style="text-align:center">Str</th></tr></thead>
+        <tbody>
+          <tr><td>ROC 第6軍團</td><td><span class="unit-chip u-ground">地面</span></td><td>師</td><td>北部</td><td><span class="val">0.90</span><span class="str-bar" style="width:36px"></span></td></tr>
+          <tr><td>ROC 第10軍團</td><td><span class="unit-chip u-ground">地面</span></td><td>師</td><td>中部</td><td><span class="val">0.85</span><span class="str-bar" style="width:34px"></span></td></tr>
+          <tr><td>ROC 第8軍團</td><td><span class="unit-chip u-ground">地面</span></td><td>師</td><td>南部</td><td><span class="val">0.80</span><span class="str-bar" style="width:32px"></span></td></tr>
+          <tr><td>ROC 裝甲旅</td><td><span class="unit-chip u-ground">裝甲</span></td><td>旅</td><td>北部</td><td><span class="val">0.85</span><span class="str-bar" style="width:34px"></span></td></tr>
+          <tr><td>ROC 砲兵群</td><td><span class="unit-chip u-ground">砲兵</span></td><td>團</td><td>北部</td><td><span class="val">0.80</span><span class="str-bar" style="width:32px"></span></td></tr>
+          <tr><td>ROC 工兵群</td><td><span class="unit-chip u-ground">工兵</span></td><td>營</td><td>北部</td><td><span class="val">0.70</span><span class="str-bar mid" style="width:28px"></span></td></tr>
+          <tr><td>ROC 防空旅</td><td><span class="unit-chip u-missile">防空</span></td><td>旅</td><td>北部</td><td><span class="val">0.80</span><span class="str-bar" style="width:32px"></span></td></tr>
+          <tr><td>ROC 空軍聯隊</td><td><span class="unit-chip u-air">空軍</span></td><td>旅</td><td>北部</td><td><span class="val">0.75</span><span class="str-bar mid" style="width:30px"></span></td></tr>
+          <tr><td>ROC 第131艦隊（基隆）</td><td><span class="unit-chip u-naval">海軍</span></td><td>艦隊</td><td>北部</td><td><span class="val">0.82</span><span class="str-bar" style="width:33px"></span></td></tr>
+          <tr><td>ROC 第124艦隊（左營）</td><td><span class="unit-chip u-naval">海軍</span></td><td>艦隊</td><td>南部</td><td><span class="val">0.80</span><span class="str-bar" style="width:32px"></span></td></tr>
+          <tr><td>ROC 第146艦隊（澎湖）</td><td><span class="unit-chip u-naval">海軍</span></td><td>艦隊</td><td>外島</td><td><span class="val">0.75</span><span class="str-bar mid" style="width:30px"></span></td></tr>
+          <tr><td>ROC 第168潛艦中隊（蘇澳）</td><td><span class="unit-chip u-naval">潛艦</span></td><td>中隊</td><td>東部</td><td><span class="val">0.78</span><span class="str-bar mid" style="width:31px"></span></td></tr>
+          <tr><td>ROC 第256戰隊（潛艦）</td><td><span class="unit-chip u-naval">潛艦</span></td><td>中隊</td><td>南部</td><td><span class="val">0.85</span><span class="str-bar" style="width:34px"></span></td></tr>
+          <tr><td>ROC 第192艦隊（佈雷）</td><td><span class="unit-chip u-naval">佈雷艦</span></td><td>艦隊</td><td>南部</td><td><span class="val">0.70</span><span class="str-bar mid" style="width:28px"></span></td></tr>
+          <tr><td>ROC 北部岸置飛彈群</td><td><span class="unit-chip u-missile">岸置飛彈</span></td><td>團</td><td>北部</td><td><span class="val">0.85</span><span class="str-bar" style="width:34px"></span></td></tr>
+          <tr><td>ROC 南部岸置飛彈群</td><td><span class="unit-chip u-missile">岸置飛彈</span></td><td>團</td><td>南部</td><td><span class="val">0.80</span><span class="str-bar" style="width:32px"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 style="color:var(--red)">🇨🇳 中國人民解放軍（PLA）— 14 個初始單位</h3>
+      <table>
+        <thead><tr><th>部隊名稱</th><th>兵種</th><th>編制</th><th>備註</th><th style="text-align:center">Str</th></tr></thead>
+        <tbody>
+          <tr><td>PLA 空降旅</td><td><span class="unit-chip u-ground">空降</span></td><td>旅</td><td>空降</td><td><span class="val">0.85</span><span class="str-bar" style="width:34px"></span></td></tr>
+          <tr><td>PLA 火箭軍旅</td><td><span class="unit-chip u-missile">飛彈</span></td><td>旅</td><td>大陸</td><td><span class="val">0.90</span><span class="str-bar" style="width:36px"></span></td></tr>
+          <tr><td>PLA 空軍師</td><td><span class="unit-chip u-air">空軍</span></td><td>師</td><td>大陸</td><td><span class="val">0.95</span><span class="str-bar" style="width:38px"></span></td></tr>
+          <tr><td>PLA 火箭炮團</td><td><span class="unit-chip u-missile">火箭炮</span></td><td>團</td><td>大陸</td><td><span class="val">0.90</span><span class="str-bar" style="width:36px"></span></td></tr>
+          <tr><td>PLA 北路打擊群</td><td><span class="unit-chip u-naval">打擊艦</span></td><td>艦隊</td><td>北部海域</td><td><span class="val">1.00</span><span class="str-bar" style="width:40px"></span></td></tr>
+          <tr><td>PLA 南路打擊群</td><td><span class="unit-chip u-naval">打擊艦</span></td><td>艦隊</td><td>南部海域</td><td><span class="val">0.95</span><span class="str-bar" style="width:38px"></span></td></tr>
+          <tr><td>PLA 山東號航母群</td><td><span class="unit-chip u-special">航母</span></td><td>艦隊</td><td>東部（出擊+10%）</td><td><span class="val">0.90</span><span class="str-bar" style="width:36px"></span></td></tr>
+          <tr><td>PLA 福建號航母群</td><td><span class="unit-chip u-special">航母</span></td><td>艦隊</td><td>東部（出擊+15%）</td><td><span class="val">0.92</span><span class="str-bar" style="width:37px"></span></td></tr>
+          <tr><td>PLA 兩棲主力運輸群</td><td><span class="unit-chip u-naval">重型運輸</span></td><td>艦隊</td><td>第一梯隊（075×3）</td><td><span class="val">1.00</span><span class="str-bar" style="width:40px"></span></td></tr>
+          <tr><td>PLA 徵用船團</td><td><span class="unit-chip u-naval">滾裝運輸</span></td><td>艦隊</td><td>需港口卸貨</td><td><span class="val">0.85</span><span class="str-bar" style="width:34px"></span></td></tr>
+          <tr><td>PLA 近岸火力支援群</td><td><span class="unit-chip u-naval">支援艦</span></td><td>艦隊</td><td>054A×8 + 056×12</td><td><span class="val">0.90</span><span class="str-bar" style="width:36px"></span></td></tr>
+          <tr><td>PLA 東岸潛艦群</td><td><span class="unit-chip u-naval">潛艦</span></td><td>艦隊</td><td>093×2（核）+ 039A×6</td><td><span class="val">0.95</span><span class="str-bar" style="width:38px"></span></td></tr>
+          <tr><td>PLA 西岸潛艦群</td><td><span class="unit-chip u-naval">潛艦</span></td><td>艦隊</td><td>039A×6 海峽伏擊</td><td><span class="val">0.88</span><span class="str-bar" style="width:35px"></span></td></tr>
+          <tr><td>PLA 掃雷群</td><td><span class="unit-chip u-naval">掃雷艦</span></td><td>艦隊</td><td></td><td><span class="val">0.75</span><span class="str-bar mid" style="width:30px"></span></td></tr>
+        </tbody>
+      </table>
+
+      <h3 style="color:var(--orange); margin-top:20px">⚡ 登陸部隊模板（動態生成）</h3>
+      <p style="font-size:0.85rem">由運輸群在 CONSOLIDATING 階段依 strength 動態生成（≥0.8 → 3旅，≥0.5 → 2旅，≥0.2 → 1旅）。</p>
+      <table>
+        <thead><tr><th>模板名稱</th><th>兵種</th><th>Str</th><th>生成來源</th></tr></thead>
+        <tbody>
+          <tr><td>PLA 兩棲突擊旅</td><td><span class="unit-chip u-ground">兩棲</span></td><td class="val">0.85</td><td>TRANSPORT_HEAVY 限定</td></tr>
+          <tr><td>PLA 陸軍旅</td><td><span class="unit-chip u-ground">地面</span></td><td class="val">0.90</td><td>HEAVY + RORO</td></tr>
+          <tr><td>PLA 裝甲旅</td><td><span class="unit-chip u-ground">裝甲</span></td><td class="val">0.85</td><td>TRANSPORT_HEAVY 限定</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="phases">4. 十三大戰鬥階段詳述</h2>
+
+  <h3>階段 4：飛彈前置打擊</h3>
+  <div class="formula">打擊分配：60% 壓制雷達/防空，40% 攻擊登陸區守備（僅登陸前）
+每次飛彈打擊傷害：8 – 15% 設施 HP
+設施最大累計損傷：80% HP
+人員附帶傷亡 = 設施傷害 × 10%
+飛彈每次消耗 = 0.20 / leadership_mult</div>
+
+  <h3>階段 5：空降投送</h3>
+  <div class="formula">空降成功率基礎：70%
+散佈損耗：10%
+防空攔截加成：+20% 攔截機率</div>
+
+  <h3>階段 6：空戰</h3>
+  <div class="formula">防空偵測機率 = 0.60 + strength_bonus(0.30)
+鎖定機率 = 0.50 + firepower_bonus(0.35)
+每次命中傷害 = 15 – 30%，單回合上限 60%
+空對地打擊係數 = 0.25，防空壓制衰減 × 0.60
+空軍出擊率 = 0.60 × fuel_air_mult × weather_mult × carrier_sortie_bonus</div>
+  <div class="note">PLA 航母群（CARRIER_GROUP）提供空軍出擊率加成：山東號 +10%、福建號 +15%，可疊加。</div>
+
+  <h3>階段 7：海上交戰</h3>
+  <p>雙向海戰，ROC 海軍（含潛艦、岸置飛彈）攻擊 PLA 艦隊；PLA 海軍打擊群反擊。T1 命中率受 <code>surprise_level</code> 影響。</p>
+  <div class="formula">反艦飛彈基礎傷害係數：0.20，每次消耗 15%
+魚雷基礎傷害係數：0.25，每次消耗 10%
+ROC COASTAL_MISSILE 優先目標：PLA 運輸群
+作戰射程限制：
+  NAVAL / COASTAL_MISSILE：2.5°（≈278km）
+  SUBMARINE：2.0°（≈222km）
+  NAVAL_STRIKE：5.0°（≈540km）
+艦砲對陸支援（NGS）：PLA NAVAL_SUPPORT 對灘頭造成 1.5–4.0% 傷害/回合</div>
+
+  <h3>階段 8：兩棲登陸（三階段）</h3>
+  <div class="cols">
+    <div class="card">
+      <h3>渡海（AT_SEA）</h3>
+      <div class="formula">反艦威脅：0.30 / 潛艦威脅：0.20
+傷害：10–25%（反艦），15–30%（魚雷）
+最大損傷：50%
+運輸艦渡海脆弱性：× 1.50</div>
+    </div>
+    <div class="card">
+      <h3>灘頭（BEACH）</h3>
+      <div class="formula">守方防禦倍率：× 0.30
+守方射擊係數：0.30 / 攻方反擊係數：0.15
+攻方最大損傷：50% / 守方最大損傷：15%
+地雷觸發 = mine_density × 0.005 × surprise_factor</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>鞏固（CONSOLIDATING）</h3>
+    <div class="formula">每回合恢復係數：15%
+雙方射擊係數：0.20
+攻方最大損傷：30%，守方最大損傷：25%
+後續波次最大數 = 2 + leadership_wave_bonus，間隔 8 回合
+後續波次運力 = 首波 × 0.60</div>
+  </div>
+
+  <h3>階段 9：地面戰鬥</h3>
+  <div class="formula">攻方對守方基礎係數 0.12，守方還擊係數 0.08
+攻方最大單次損傷：40%（守方給攻方），30%（攻方給守方）
+裝甲 vs 步兵：× 1.30；步兵 vs 裝甲：× 0.70
+砲兵覆蓋係數：0.20；火箭砲衝擊：0.20 × fortification_reduction(0.4)
+士氣衝擊 = 損傷 × 0.50</div>
+
+  <h2 id="matchup">5. 兵種對戰矩陣（部分關鍵數值）</h2>
+  <p>交戰雙方的傷害最終乘以此矩陣的倍率，未列出的組合倍率為 1.0。</p>
+  <div class="cols">
+    <div>
+      <table>
+        <thead><tr><th>攻方</th><th>守方</th><th>倍率</th></tr></thead>
+        <tbody>
+          <tr><td>AIR_DEFENSE</td><td>AIR</td><td class="val">× 2.0</td></tr>
+          <tr><td>SUBMARINE</td><td>TRANSPORT_RORO</td><td class="val">× 2.5</td></tr>
+          <tr><td>SUBMARINE</td><td>TRANSPORT_HEAVY</td><td class="val">× 2.0</td></tr>
+          <tr><td>NAVAL</td><td>TRANSPORT_RORO</td><td class="val">× 2.2</td></tr>
+          <tr><td>NAVAL</td><td>TRANSPORT_HEAVY</td><td class="val">× 1.8</td></tr>
+          <tr><td>SUBMARINE</td><td>CARRIER_GROUP</td><td class="val">× 1.5</td></tr>
+          <tr><td>NAVAL</td><td>AMPHIBIOUS</td><td class="val">× 1.8</td></tr>
+          <tr><td>SUBMARINE</td><td>AMPHIBIOUS</td><td class="val">× 2.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>攻方</th><th>守方</th><th>倍率</th></tr></thead>
+        <tbody>
+          <tr><td>ARMORED</td><td>AMPHIBIOUS</td><td class="val">× 1.5</td></tr>
+          <tr><td>ARMORED</td><td>GROUND</td><td class="val">× 1.3</td></tr>
+          <tr><td>GROUND</td><td>ARMORED</td><td class="val">× 0.7</td></tr>
+          <tr><td>AIR</td><td>TRANSPORT_RORO</td><td class="val">× 2.0</td></tr>
+          <tr><td>AIR</td><td>TRANSPORT_HEAVY</td><td class="val">× 1.6</td></tr>
+          <tr><td>MISSILE</td><td>AIR_DEFENSE</td><td class="val">× 1.5</td></tr>
+          <tr><td>COASTAL_MISSILE</td><td>TRANSPORT_RORO</td><td class="val">× 2.2</td></tr>
+          <tr><td>COASTAL_MISSILE</td><td>TRANSPORT_HEAVY</td><td class="val">× 1.8</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="supply">6. 補給後勤系統</h2>
+  <h3>ROC 補給機制</h3>
+  <div class="formula">ROC 補給因子 = 港口平均HP × 0.60 + 機場HP × 0.40
+每回合補給量 = 基礎補給率(0.010) × ROC補給因子
+補給上限：ammo 最高補至 0.90</div>
+
+  <h3>PLA 補給機制</h3>
+  <div class="formula">PLA 補給因子 = Σ(AT_SEA × 1.0 + CONSOLIDATING × 0.5) / 總運輸艦數
+每回合補給量 = 基礎補給率(0.008) × PLA補給因子 × 制裁倍率
+補給上限：ammo 最高補至 0.85</div>
+
+  <h3>制裁對補給的疊加效果</h3>
+  <table>
+    <thead><tr><th>制裁等級</th><th>PLA 每回合補給倍率</th></tr></thead>
+    <tbody>
+      <tr><td>NONE</td><td class="val">× 1.00</td></tr>
+      <tr><td>MODERATE</td><td class="val">× 0.80</td></tr>
+      <tr><td>SEVERE</td><td class="val">× 0.50</td></tr>
+    </tbody>
+  </table>
+  <p>本回合參戰的部隊不進行補給（<code>combat_unit_resupply: false</code>）。被動損耗每回合固定扣除 <code>0.002</code>。</p>
+
+  <h2 id="victory">7. 勝負判定</h2>
+  <p>引擎在每回合結束後依優先順序檢查 11 個勝負條件，第一個觸發的條件決定結果。</p>
+  <table>
+    <thead><tr><th>優先</th><th>條件</th><th>結局類型</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>台北淪陷</td><td><span class="chip chip-r">PLA_WIN</span></td>
+        <td>PLA 地面部隊控制台北區域</td></tr>
+      <tr><td>2</td><td>PLA 運輸艦全滅</td><td><span class="chip chip-g">ROC_WIN</span></td>
+        <td>所有 PLA 運輸艦 HP = 0</td></tr>
+      <tr><td>3</td><td>ROC 士氣崩潰</td><td><span class="chip chip-r">PLA_WIN</span></td>
+        <td>ROC 全體部隊平均士氣 ≤ 0.10</td></tr>
+      <tr><td>4</td><td>PLA 士氣崩潰</td><td><span class="chip chip-g">ROC_WIN</span></td>
+        <td>PLA 登陸部隊士氣全部崩潰</td></tr>
+      <tr><td>5</td><td>ROC 彈藥耗盡</td><td><span class="chip chip-r">PLA_WIN</span></td>
+        <td>ROC 彈藥整體平均 ≤ 5%</td></tr>
+      <tr><td>6</td><td>PLA 彈藥耗盡</td><td><span class="chip chip-g">ROC_WIN</span></td>
+        <td>PLA 彈藥整體平均 ≤ 5%</td></tr>
+      <tr><td>7</td><td>政治崩潰</td><td><span class="chip chip-r">POLITICAL_COLLAPSE</span> <span class="new-badge">NEW</span></td>
+        <td>斬首行動 Phase 3 成功，台灣政府指揮體系癱瘓</td></tr>
+      <tr><td>8</td><td>經濟投降</td><td><span class="chip chip-r">ECONOMIC_SURRENDER</span> <span class="new-badge">NEW</span></td>
+        <td>封鎖導致能源耗盡（= 0 天）且士氣低於閾值</td></tr>
+      <tr><td>9</td><td>核武脅迫</td><td><span class="chip chip-o">NUCLEAR_COERCION</span> <span class="new-badge">NEW</span></td>
+        <td>PLA 核打擊後停火倒數結束，強制談判停火</td></tr>
+      <tr><td>10</td><td>台北守住（到時限）</td><td><span class="chip chip-g">ROC_WIN</span></td>
+        <td>達 90 回合（30 天）PLA 未控制台北</td></tr>
+      <tr><td>11</td><td>談判停火</td><td><span class="chip chip-b">NEGOTIATED_CEASEFIRE</span> <span class="new-badge">NEW</span></td>
+        <td>雙方消耗後談判停火（原 STALEMATE）</td></tr>
+    </tbody>
+  </table>
+  <div class="note">POLITICAL_COLLAPSE 與 ECONOMIC_SURRENDER 算 PLA 勝；NUCLEAR_COERCION 與 NEGOTIATED_CEASEFIRE 為模糊結果，不計入任一方勝率。</div>
+
+  <hr>
+
+  <h2 id="typhoon">8. 颱風動態路徑 <span class="new-badge">NEW</span></h2>
+  <div class="feature-card">
+    <h4>⚡ 亮點功能 — 動態颱風路徑系統</h4>
+    <p>本系統為 v2.0 核心新增機制。颱風不再是全島均一隨機擲骰，而是具備真實路徑、強度與影響範圍的動態事件。可以精確模擬「台海颱風季窗口」是否讓 PLA 冒險搶攻，或等待天氣空窗期。</p>
+  </div>
+  <p>傳統設計以固定機率每回合隨機擲骰決定是否颱風，概率過於分散。新系統改為設定完整路徑，颱風沿路徑移動並對沿途地區造成強度遞減的影響。</p>
+
+  <h3>路徑設定 <code>events.typhoon_path</code></h3>
+  <table>
+    <thead><tr><th>參數</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td><code>enabled</code></td><td>啟用動態路徑（啟用後隨機颱風機制停用）</td></tr>
+      <tr><td><code>start_day</code></td><td>颱風進入模擬區域的天數</td></tr>
+      <tr><td><code>duration_days</code></td><td>颱風持續天數</td></tr>
+      <tr><td><code>entry_point</code></td><td>進入方向：NORTHEAST / EAST / SOUTHEAST / SOUTH / SOUTHWEST</td></tr>
+      <tr><td><code>target_region</code></td><td>颱風核心影響區域：NORTH / CENTRAL / SOUTH</td></tr>
+      <tr><td><code>intensity</code></td><td>WEAK（0.6×）/ MODERATE（1.0×）/ STRONG（1.4×）/ SUPER（1.8×）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>地區影響計算</h3>
+  <div class="formula"># Haversine 距離計算颱風影響
+distance_km = haversine(typhoon_center, region_center)
+effect_radius_km = 300
+regional_factor = max(0, 1 − distance_km / effect_radius_km) × intensity_mult
+
+# 各戰鬥修正值乘以 regional_factor
+hit_rate_mult      = 1.0 − 0.70 × regional_factor
+naval_effectiveness = 1.0 − 0.90 × regional_factor
+landing_difficulty  = 1.0 + 2.00 × regional_factor
+air_sortie_mult    = 1.0 − 1.00 × regional_factor  # 可降至 0.0</div>
+  <div class="note">顯著策略影響：PLA 可選擇在颱風登陸前的空窗期發動攻勢，但若颱風提早或延後都可能完全改變交戰時機，是「是否賭天氣視窗」的高風險策略決策。</div>
+
+  <hr>
+
+  <h2 id="decap">9. 斬首行動（DECAPITATION）<span class="new-badge">NEW</span></h2>
+  <p>非線性戰術選項，不依賴兩棲登陸，以三階段政治瓦解為目標。每階段依序推進，後一階段需前一階段成功。</p>
+
+  <div class="cols3">
+    <div class="card">
+      <h3>Phase 1：電磁壓制（EW）</h3>
+      <p>持續 <code>ew_suppression_turns</code> 回合，壓制 ROC 通訊與雷達。</p>
+      <div class="formula">ROC 命中率 × (1 − ew_strength)
+PLA 飛彈打擊準確度 + 20%</div>
+    </div>
+    <div class="card">
+      <h3>Phase 2：精準打擊</h3>
+      <p>針對指揮設施、通訊節點進行斬首打擊。</p>
+      <div class="formula">每回合 ROC 士氣 − 5%
+指揮設施 HP − 10–20%
+disruption_score 累積至閾值觸發 Phase 3</div>
+    </div>
+    <div class="card">
+      <h3>Phase 3：特種滲透</h3>
+      <p>以機率 <code>sf_insertion_probability</code> 嘗試滲透。</p>
+      <div class="formula">成功：每回合 P(政治崩潰) = political_collapse_probability
+失敗：SF 部隊損失，Phase 3 取消</div>
+    </div>
+  </div>
+  <div class="warn">設計前提：斬首為「以小博大」策略，在正式開戰前嘗試政治速戰。一旦登陸開始後斬首成功率因戰場混亂大幅降低。純斬首成功率極低，但提供高收益/高風險的非對稱策略選項。</div>
+
+  <hr>
+
+  <h2 id="blockade">10. 封鎖能源系統（BLOCKADE）<span class="new-badge">NEW</span></h2>
+  <p>策略為 <code>BLOCKADE</code> 時啟用。PLA 不進行兩棲登陸，改以海上封鎖切斷台灣能源進口，透過能源耗盡迫使談判投降。</p>
+
+  <div class="formula">初始儲備：energy_reserve_days（台灣實際 LNG 約 14 天）
+
+每回合消耗率（封鎖有效時）：
+  基礎消耗 = 0.3–0.4 天/回合
+  美方救援（us_level = HEAVY/DIRECT）：消耗 × us_relief_factor（0.20）
+
+能源耗盡（= 0 天）後：
+  ROC 士氣每回合 − morale_drain（0.05）
+  士氣低於 morale_check_threshold（0.30）→ ECONOMIC_SURRENDER</div>
+
+  <table>
+    <thead><tr><th>美方等級</th><th>能源消耗倍率</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>NONE / SYMBOLIC / LIGHT</td><td class="val">× 1.00</td><td>封鎖完全有效</td></tr>
+      <tr><td>MEDIUM</td><td class="val">× 0.60</td><td>部分物資突破封鎖</td></tr>
+      <tr><td>HEAVY / DIRECT</td><td class="val">× 0.20</td><td>美軍護航大量突破，封鎖近乎無效</td></tr>
+    </tbody>
+  </table>
+  <div class="note">蒙地卡羅驗證：14 天儲備無美方介入時，ECONOMIC_SURRENDER 觸發率約 60%；美軍 DIRECT 介入後降至 0%。</div>
+
+  <hr>
+
+  <h2 id="nuclear">11. 核武選項<span class="new-badge">NEW</span></h2>
+  <div class="feature-card nuclear">
+    <h4>☢ 亮點功能 — 核武選項系統</h4>
+    <p>v2.0 最高風險情境。需明確在情境中啟用，代表 PLA 登陸部隊被美軍大規模反推時，北京考慮以戰術核武威脅美軍航母迫使停火。觸發不代表 PLA 獲勝，而是強制帶來 NUCLEAR_COERCION 模糊結局。</p>
+  </div>
+  <p>需在情境中顯式設定 <code>nuclear.allowed = true</code> 方可啟用。代表 PLA 在作戰即將失敗時，以戰術核武威脅美軍航母迫使停火的極端選項。</p>
+
+  <h3>觸發條件（雙路徑，任一滿足 + 美方大規模介入）</h3>
+  <table>
+    <thead><tr><th>路徑</th><th>條件</th><th>適用情境</th></tr></thead>
+    <tbody>
+      <tr><td>主路徑（島上反推）</td>
+        <td>PLA 曾建立灘頭（島上峰值 ≥ 0.8）<br>
+            AND 島上兵力 &lt; 1.4<br>
+            AND 島上兵力 &lt; 峰值 × 82%</td>
+        <td>PLA 登陸後被美軍大規模反推，島上部隊崩潰中</td></tr>
+      <tr><td>備用路徑（海上大損失）</td>
+        <td>PLA 全體兵力剩餘 &lt; 55%</td>
+        <td>海上艦隊遭受重大損失（罕見）</td></tr>
+    </tbody>
+  </table>
+  <p>觸發機率：<code>0.04 / 回合</code>，累積至條件消失或觸發。需同時滿足美方 HEAVY 或 DIRECT 介入。</p>
+
+  <h3>觸發後效果</h3>
+  <div class="formula">1. 國際制裁立即升至 SEVERE
+2. 對美軍航母群發動核打擊：
+   P(命中) = hit_probability（預設 0.40）
+   命中 → 航母 HP = 0，艦隊摧毀
+   未命中 → 航母損傷 20–40%，ROC 士氣 +5%
+3. ceasefire_delay_turns 回合後（預設 4 回合）→ NUCLEAR_COERCION 結局</div>
+
+  <h3>蒙地卡羅驗證（nuclear_last_resort 情境，10 次）</h3>
+  <table>
+    <thead><tr><th>結局</th><th>次數</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>ROC_WIN</td><td class="val">7/10</td><td>ROC 防守成功，美軍反推 PLA</td></tr>
+      <tr><td>NUCLEAR_COERCION</td><td class="val">2/10</td><td>核威懾成功迫使停火</td></tr>
+      <tr><td>ROC_WIN（含核打擊）</td><td class="val">1/10</td><td>核武發動但未命中，戰局仍以 ROC 勝結束</td></tr>
+    </tbody>
+  </table>
+  <div class="warn">核武設計原則：此選項不保證 PLA 勝利。命中率 40%，觸發後必引發 SEVERE 制裁與強制停火（NUCLEAR_COERCION，非 PLA_WIN）。核武的意義在於「逼停戰局」而非「贏得戰爭」。</div>
+
+  <hr>
+
+  <h2 id="monte">12. 蒙地卡羅模擬</h2>
+  <p>單次模擬含有大量隨機因子（天氣轉變、命中判定、地雷觸發、斬首滲透、核武評估等），蒙地卡羅方法透過統計分佈消除單次亂數的影響。</p>
+  <div class="cols">
+    <div class="card">
+      <h3>執行參數</h3>
+      <table style="margin:0">
+        <tr><td>種子數量</td><td class="val">200 組</td></tr>
+        <tr><td>每組種子</td><td class="val">固定亂數序列（可重現）</td></tr>
+        <tr><td>執行時間</td><td class="val">約 1–3 秒（200 次）</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>輸出統計</h3>
+      <table style="margin:0">
+        <tr><td>ROC 勝率</td><td class="val">ROC_WIN 次數 / 200</td></tr>
+        <tr><td>平均持續天數</td><td class="val">所有種子平均回合 / 3</td></tr>
+        <tr><td>勝因分佈</td><td class="val">各 11 種勝負條件觸發次數佔比</td></tr>
+        <tr><td>±1σ 信賴區間</td><td class="val">勝率的統計不確定性</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="formula">基準情境（baseline 2026）200 次執行結果（參考值）：
+  ROC 勝率：62.5% ± 3.4%
+  PLA 勝率：37.5%
+  平均持續：18.3 天</div>
+  <div class="note">200 組種子的 95% 信賴區間約 ±7%。要取得 ±3% 精度需約 1,000 次執行；200 次足以區分情境間的顯著差異（如領導人風格、制裁強度、颱風時機的影響）。</div>
+
+  <hr>
+  <p style="color:var(--muted); font-size:0.82rem; text-align:center">
+    台海兵棋推演模擬方法論 <span style="color:var(--orange)">v2.0</span> &#8901; 所有數值來源：<code>combat_config.yaml</code> / <code>scenario.py</code> / <code>simulation_engine.py</code><br>
+    v2.0 新增：颱風動態路徑、斬首三階段、BLOCKADE 能源系統、核武選項、四種新結局類型<br>
+    本系統為純研究分析工具，不代表任何實際軍事評估。
+  </p>
+
+</div>
+</body>
+</html>

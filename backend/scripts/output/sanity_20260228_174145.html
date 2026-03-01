@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>台海兵推 — 32情境合理性報告</title>
+<style>
+  body { background:#0d1117; color:#e6edf3; font-family:-apple-system,sans-serif; font-size:13px; padding:24px; }
+  h1 { color:#3fb950; font-size:1.4rem; margin-bottom:4px; }
+  .meta { color:#8b949e; font-size:12px; margin-bottom:20px; }
+  .stats { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap; }
+  .stat { background:#161b22; border:1px solid #30363d; border-radius:8px; padding:10px 18px; }
+  .stat .n { font-size:1.8rem; font-weight:700; }
+  .stat .l { font-size:11px; color:#8b949e; }
+  .green { color:#3fb950; } .red { color:#f85149; } .yellow { color:#d29922; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { background:#161b22; color:#3fb950; padding:8px 10px; text-align:left; border-bottom:2px solid #30363d; white-space:nowrap; position:sticky; top:0; }
+  td { padding:7px 10px; border-bottom:1px solid #21262d; vertical-align:top; }
+  tr:hover td { background:rgba(255,255,255,0.03); }
+  code { background:#0d1117; padding:1px 5px; border-radius:4px; color:#79c0ff; font-size:11px; border:1px solid #30363d; }
+  .legend { display:flex; gap:16px; margin-bottom:12px; font-size:11px; color:#8b949e; }
+  .legend span { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<h1>🗺️ 台海兵推 — 32 情境合理性報告</h1>
+<div class="meta">產生時間：2026-02-28 17:41 ｜ 固定種子：42</div>
+
+<div class="stats">
+  <div class="stat"><div class="n">32</div><div class="l">總情境數</div></div>
+  <div class="stat"><div class="n green">19</div><div class="l">ROC 勝</div></div>
+  <div class="stat"><div class="n red">13</div><div class="l">PLA 勝</div></div>
+  <div class="stat"><div class="n yellow">0</div><div class="l">執行錯誤</div></div>
+  <div class="stat"><div class="n red">2</div><div class="l">有異常標記</div></div>
+</div>
+
+<div class="legend">
+  <div><span style="background:#2a1a1a"></span>有異常標記（需檢查）</div>
+  <div><span style="background:#0d1f12"></span>ROC 勝</div>
+  <div><span style="background:#1f0d0d"></span>PLA 勝</div>
+</div>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+  <th>情境 ID</th><th>情境名稱</th>
+  <th>PLA 策略</th><th>PLA 領導</th><th>奇襲</th>
+  <th>ROC 領導</th><th>動員</th><th>彈藥</th>
+  <th>季節</th><th>颱風機率</th>
+  <th>美援</th><th>制裁</th>
+  <th>結果</th><th>原因</th><th>天數</th>
+  <th>合理性檢查</th>
+</tr>
+</thead>
+<tbody>
+
+<tr style="background:#2a1a1a;">
+  <td style="font-size:11px;color:#8b949e">sc_2026_03_direct</td>
+  <td>2026 奪取三權與聯合斬首行動 (聯合軍事介入)</td>
+  <td><code>DECAPITATION</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>DIRECT</code></td>
+  <td><code>InternationalSanctions.SEVERE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 5 個旅，戰力 2.10</td>
+  <td>9天</td>
+  <td><span style="color:#f85149;font-size:11px">⚠ C03: 美日 DIRECT 介入 → ROC 應有壓倒性優勢</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2026_03_light</td>
+  <td>2026 奪取三權與聯合斬首行動 (國際情報共享)</td>
+  <td><code>DECAPITATION</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 灘頭建立（5 個旅，戰力 1.52）</td>
+  <td>7天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2026_03_medium</td>
+  <td>2026 奪取三權與聯合斬首行動 (後勤與電戰支援)</td>
+  <td><code>DECAPITATION</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 5 個旅，戰力 2.12</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2026_03_none</td>
+  <td>2026 奪取三權與聯合斬首行動 (藍方獨立防禦)</td>
+  <td><code>DECAPITATION</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 灘頭建立（5 個旅，戰力 1.51）</td>
+  <td>7天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2026_surprise_attack</td>
+  <td>2026 戰備突襲與快速動員情境</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.WEAK</code></td>
+  <td>✗</td>
+  <td>15天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 灘頭建立（6 個旅，戰力 2.07）</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_01_direct</td>
+  <td>2027 兩棲強攻與灘頭突擊 (聯合軍事介入)</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>DIRECT</code></td>
+  <td><code>InternationalSanctions.SEVERE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>13天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_01_light</td>
+  <td>2027 兩棲強攻與灘頭突擊 (國際情報共享)</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>23天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_01_medium</td>
+  <td>2027 兩棲強攻與灘頭突擊 (後勤與電戰支援)</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>13天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_01_none</td>
+  <td>2027 兩棲強攻與灘頭突擊 (藍方獨立防禦)</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 4 個旅，戰力 1.26</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_04_direct</td>
+  <td>2027 灰色行動與聯合戰略封鎖 (聯合軍事介入)</td>
+  <td><code>BLOCKADE</code></td>
+  <td><code>PLALeadership.CONSERVATIVE</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>DIRECT</code></td>
+  <td><code>InternationalSanctions.SEVERE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>11天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_04_light</td>
+  <td>2027 灰色行動與聯合戰略封鎖 (國際情報共享)</td>
+  <td><code>BLOCKADE</code></td>
+  <td><code>PLALeadership.CONSERVATIVE</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>11天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_04_medium</td>
+  <td>2027 灰色行動與聯合戰略封鎖 (後勤與電戰支援)</td>
+  <td><code>BLOCKADE</code></td>
+  <td><code>PLALeadership.CONSERVATIVE</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>11天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_04_none</td>
+  <td>2027 灰色行動與聯合戰略封鎖 (藍方獨立防禦)</td>
+  <td><code>BLOCKADE</code></td>
+  <td><code>PLALeadership.CONSERVATIVE</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>12天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#2a1a1a;">
+  <td style="font-size:11px;color:#8b949e">sc_2027_typhoon_invasion</td>
+  <td>2027 強烈颱風下的登陸壓力測試</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.WEAK</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SUMMER</td>
+  <td>0.85</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 5 個旅，戰力 2.16</td>
+  <td>9天</td>
+  <td><span style="color:#f85149;font-size:11px">⚠ C01: 颱風高機率(≥0.4) + 夏季 → PLA 登陸應極度困難，預期 ROC 勝</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_02_direct</td>
+  <td>2028 火力癱瘓與區域拒止作戰 (聯合軍事介入)</td>
+  <td><code>MISSILE_STRIKE</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>DIRECT</code></td>
+  <td><code>InternationalSanctions.SEVERE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>13天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_02_light</td>
+  <td>2028 火力癱瘓與區域拒止作戰 (國際情報共享)</td>
+  <td><code>MISSILE_STRIKE</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>23天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_02_medium</td>
+  <td>2028 火力癱瘓與區域拒止作戰 (後勤與電戰支援)</td>
+  <td><code>MISSILE_STRIKE</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>13天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_02_none</td>
+  <td>2028 火力癱瘓與區域拒止作戰 (藍方獨立防禦)</td>
+  <td><code>MISSILE_STRIKE</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 4 個旅，戰力 1.26</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_05_direct</td>
+  <td>2028 全頻譜聯合混合戰爭 (聯合軍事介入)</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>DIRECT</code></td>
+  <td><code>InternationalSanctions.SEVERE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>13天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_05_light</td>
+  <td>2028 全頻譜聯合混合戰爭 (國際情報共享)</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>23天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_05_medium</td>
+  <td>2028 全頻譜聯合混合戰爭 (後勤與電戰支援)</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>13天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_05_none</td>
+  <td>2028 全頻譜聯合混合戰爭 (藍方獨立防禦)</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>20天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">成功防禦 30 天</td>
+  <td>30天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">sc_2028_tactical_nuclear</td>
+  <td>2028 戰術核武使用之極端想定</td>
+  <td><code>MISSILE_STRIKE</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.WEAK</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.SEVERE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 灘頭建立（6 個旅，戰力 1.84）</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">decapitation_winter_2028</td>
+  <td>2028 冬季斬首與特種突擊情境</td>
+  <td><code>DECAPITATION</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.MEDIUM</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>WINTER</td>
+  <td>0.01</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 4 個旅，戰力 1.42</td>
+  <td>7天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">hybrid_blockade_envelopment_2027</td>
+  <td>2027 聯合封鎖與混合突擊情境</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.LOW</code></td>
+  <td><code>ROCLeadership.STRONG</code></td>
+  <td>✓</td>
+  <td>60天</td>
+  <td>AUTUMN</td>
+  <td>0.05</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">成功防禦 30 天</td>
+  <td>30天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">pla_hybrid_day10_autumn</td>
+  <td>PLA混合戰略(第10天)秋季情境</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.STRONG</code></td>
+  <td>✓</td>
+  <td>45天</td>
+  <td>AUTUMN</td>
+  <td>0.1</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">成功防禦 30 天</td>
+  <td>30天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">most_likely</td>
+  <td>最可能情境</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.CALCULATED</code></td>
+  <td><code>SurpriseLevel.LOW</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 5 個旅，戰力 2.13</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">us_indirect_medium</td>
+  <td>美國中度間接支援</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.CALCULATED</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.STRONG</code></td>
+  <td>✓</td>
+  <td>45天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>14天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">gray_zone_30days</td>
+  <td>30天封鎖後開戰</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.CALCULATED</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.WEAK</code></td>
+  <td>✓</td>
+  <td>20天</td>
+  <td>SUMMER</td>
+  <td>0.25</td>
+  <td><code>LIGHT</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 島上部隊殲滅</td>
+  <td>20天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">baseline_2026</td>
+  <td>2026年基準情境</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.CALCULATED</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.MODERATE</code></td>
+  <td>✗</td>
+  <td>30天</td>
+  <td>SPRING</td>
+  <td>0.15</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">首都區域（NORTH）淪陷，PLA 5 個旅，戰力 2.16</td>
+  <td>9天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#0d1f12;">
+  <td style="font-size:11px;color:#8b949e">high_readiness_us_support</td>
+  <td>高度戒備 + 美日支援</td>
+  <td><code>AMPHIBIOUS_ASSAULT</code></td>
+  <td><code>PLALeadership.CALCULATED</code></td>
+  <td><code>SurpriseLevel.NONE</code></td>
+  <td><code>ROCLeadership.STRONG</code></td>
+  <td>✓</td>
+  <td>60天</td>
+  <td>AUTUMN</td>
+  <td>0.05</td>
+  <td><code>MEDIUM</code></td>
+  <td><code>InternationalSanctions.MODERATE</code></td>
+  <td><span style="color:#3fb950;font-weight:600">● ROC 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">成功防禦 30 天</td>
+  <td>30天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+<tr style="background:#1f0d0d;">
+  <td style="font-size:11px;color:#8b949e">worst_case_surprise</td>
+  <td>突襲最壞情境</td>
+  <td><code>HYBRID</code></td>
+  <td><code>PLALeadership.AGGRESSIVE</code></td>
+  <td><code>SurpriseLevel.HIGH</code></td>
+  <td><code>ROCLeadership.WEAK</code></td>
+  <td>✗</td>
+  <td>14天</td>
+  <td>WINTER</td>
+  <td>0.0</td>
+  <td><code>NONE</code></td>
+  <td><code>InternationalSanctions.NONE</code></td>
+  <td><span style="color:#f85149;font-weight:600">● PLA 勝</span></td>
+  <td style="font-size:11px;color:#8b949e">PLA 灘頭建立（5 個旅，戰力 1.90）</td>
+  <td>7天</td>
+  <td><span style="color:#3fb950;font-size:11px">✓ 正常</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div style="margin-top:24px; padding:16px; background:#161b22; border:1px solid #30363d; border-radius:8px;">
+  <div style="color:#3fb950; font-size:12px; font-weight:600; margin-bottom:10px">檢查規則說明</div>
+  <div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C01</b>：颱風高機率(≥0.4) + 夏季 → PLA 登陸應極度困難，預期 ROC 勝</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C02</b>：冬季登陸(WINTER) → 海況惡劣，PLA 不應輕易贏</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C03</b>：美日 DIRECT 介入 → ROC 應有壓倒性優勢</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C04</b>：BLOCKADE 策略 → 不應觸發『台北淪陷』（無登陸）</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C05</b>：MISSILE_COERCION 策略 → 不應觸發『台北淪陷』</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C06</b>：SEVERE 制裁 → PLA 補給極差，不應在短時間內（≤10天）獲勝</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C07</b>：ROC 彈藥極低(≤15天) + 未動員 → 應在彈藥耗盡前失守</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C08</b>：PLA 激進(AGGRESSIVE) + 高奇襲(HIGH) + ROC 軟弱(WEAK) + 無美援 → PLA 應強勢</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C09</b>：PLA 保守(CONSERVATIVE) + ROC 強硬(STRONG) + 已動員 → ROC 應佔優</div><div style="font-size:11px; color:#8b949e; margin-bottom:4px"><b style="color:#79c0ff">C10</b>：模擬天數異常短（≤3天）→ 可能有引擎 bug</div>
+</div>
+
+</body>
+</html>

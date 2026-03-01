@@ -1,0 +1,123 @@
+# backend/config/behavior_config.yaml
+# 指揮官行為參數 — 目標選擇、火力分配、撤退條件
+# 調整這些值 = 調整指揮風格，不需要改程式碼
+
+# ── 目標選擇權重 ──────────────────────────────────────────────────────────
+# 總和不需要 = 1，會自動正規化
+target_selection:
+  weights:
+    threat: 0.30          # 打最危險的（effective_strength 最高）
+    vulnerability: 0.35   # 打最弱的（strength 最低、正在登陸的）
+    proximity: 0.20       # 打最近的（同 region > 相鄰 region）
+    matchup: 0.10         # 按兵種優勢（查 matchup_matrix）
+    strategic: 0.05       # 打戰略價值最高的（指揮部 > 一般部隊）
+
+  # 決策確定性：0.0=完全隨機 0.5=有傾向 1.0=永遠打最高分的
+  concentration: 0.7
+
+# ── 火力分配 ──────────────────────────────────────────────────────────────
+fire_allocation:
+  concentrate_fire: 0.6       # 0=平均分散 1=全部集中打一個
+  overkill_threshold: 0.3     # 敵人剩多少 strength 以下就換目標
+
+# ── 預備隊 ────────────────────────────────────────────────────────────────
+reserve:
+  reserve_ratio: 0.15         # 保留 15% 兵力當預備隊
+  commit_threshold: 0.5       # 前線兵力低於 50% 才投入預備隊
+
+# ── 撤退條件 ──────────────────────────────────────────────────────────────
+retreat:
+  strength_threshold: 0.25    # 兵力低於 25% 考慮撤退
+  morale_threshold: 0.20      # 士氣低於 20% 考慮撤退
+  retreat_probability: 0.6    # 觸發條件後有 60% 機率撤退
+  retreat_to: "REAR"          # 撤退方向
+
+# ── 戰略目標價值 ──────────────────────────────────────────────────────────
+# 用於 target_selection 的 strategic 權重
+strategic_value:
+  MISSILE: 1.0        # 飛彈部隊（最高價值目標）
+  AIR: 0.8            # 空軍
+  NAVAL: 0.7          # 海軍
+  AIR_DEFENSE: 0.6    # 防空（壓制後空軍更有效）
+  ARMORED: 0.5        # 裝甲
+  ARTILLERY: 0.5      # 砲兵
+  ROCKET_ARTILLERY: 0.5
+  GROUND: 0.3         # 步兵
+  AMPHIBIOUS: 0.4     # 兩棲
+  ENGINEER: 0.2       # 工兵
+  SUBMARINE: 0.6      # 潛艦
+  NAVAL_MINELAYER: 0.3
+
+# ── 指揮風格預設（可在情境中選擇）──────────────────────────────────────────
+presets:
+  aggressive:
+    description: "積極型指揮官 — 優先消滅最強敵人，不輕易撤退"
+    target_selection:
+      weights:
+        threat: 0.50
+        vulnerability: 0.20
+        proximity: 0.15
+        matchup: 0.10
+        strategic: 0.05
+      concentration: 0.9
+    fire_allocation:
+      concentrate_fire: 0.8
+      overkill_threshold: 0.15
+    retreat:
+      strength_threshold: 0.10
+      morale_threshold: 0.10
+      retreat_probability: 0.3
+
+  defensive:
+    description: "保守型指揮官 — 打弱敵、保存兵力、早撤退"
+    target_selection:
+      weights:
+        threat: 0.15
+        vulnerability: 0.40
+        proximity: 0.30
+        matchup: 0.10
+        strategic: 0.05
+      concentration: 0.5
+    fire_allocation:
+      concentrate_fire: 0.4
+      overkill_threshold: 0.4
+    retreat:
+      strength_threshold: 0.35
+      morale_threshold: 0.30
+      retreat_probability: 0.8
+
+  opportunistic:
+    description: "機會主義型 — 專打最脆弱的目標，靈活應變"
+    target_selection:
+      weights:
+        threat: 0.20
+        vulnerability: 0.45
+        proximity: 0.15
+        matchup: 0.15
+        strategic: 0.05
+      concentration: 0.7
+    fire_allocation:
+      concentrate_fire: 0.6
+      overkill_threshold: 0.25
+    retreat:
+      strength_threshold: 0.20
+      morale_threshold: 0.20
+      retreat_probability: 0.6
+
+  balanced:
+    description: "均衡型 — 預設值，各項權重平衡"
+    target_selection:
+      weights:
+        threat: 0.30
+        vulnerability: 0.35
+        proximity: 0.20
+        matchup: 0.10
+        strategic: 0.05
+      concentration: 0.7
+    fire_allocation:
+      concentrate_fire: 0.6
+      overkill_threshold: 0.3
+    retreat:
+      strength_threshold: 0.25
+      morale_threshold: 0.20
+      retreat_probability: 0.6

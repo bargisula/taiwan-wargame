@@ -1,0 +1,54 @@
+# backend/config/terrain_config.yaml
+# 地形配置 — MVP 用 4 區簡化，之後可替換為 GeoJSON 解析
+# defense_multiplier: 防守方的防禦力倍率
+# movement_penalty: 移動速度懲罰 (0=無懲罰, 1=完全無法移動)
+# beach_landing_zones: 該區域的灘頭登陸點
+
+regions:
+  NORTH:
+    terrain_type: URBAN
+    defense_multiplier: 1.4     # 都市防禦優勢
+    movement_penalty: 0.2
+    beach_landing_zones: true   # 有灘頭
+    key_cities:
+      - name: TAIPEI
+        weight: 30              # 戰略價值權重
+      - name: KEELUNG
+        weight: 10
+      - name: TAOYUAN
+        weight: 10
+
+  CENTRAL:
+    terrain_type: PLAIN
+    defense_multiplier: 1.0     # 平原無加成
+    movement_penalty: 0.0
+    beach_landing_zones: true
+    key_cities:
+      - name: TAICHUNG
+        weight: 15
+      - name: HSINCHU
+        weight: 5
+
+  SOUTH:
+    terrain_type: COASTAL
+    defense_multiplier: 1.1
+    movement_penalty: 0.1
+    beach_landing_zones: true
+    key_cities:
+      - name: KAOHSIUNG
+        weight: 20
+      - name: TAINAN
+        weight: 10
+
+  EAST:
+    terrain_type: MOUNTAIN
+    defense_multiplier: 1.6     # 山地防禦大優勢
+    movement_penalty: 0.4
+    beach_landing_zones: false  # 東部無大型灘頭
+    key_cities: []
+
+# 灘頭地形參數
+beach:
+  terrain_type: BEACH
+  defense_multiplier: 0.3       # 灘頭極度不利防守
+  movement_penalty: 0.3

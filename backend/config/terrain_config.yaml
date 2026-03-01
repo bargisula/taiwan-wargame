@@ -1,0 +1,397 @@
+# terrain_v2.yaml
+# 台灣子區域地形定義 v2.2 (修正路網連通性與離島進入路徑)
+version: "2.2"
+
+sub_regions:
+  # --- 北部 (NORTH) ---
+  NORTH_TAIPEI_BASIN:
+    name: "台北盆地核心"
+    type: "URBAN"
+    defense_multiplier: 1.8
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 25.0478
+    lng: 121.5170
+    parent_region: "NORTH"
+  NORTH_LINKOU_PLATEAU:
+    name: "林口台地"
+    type: "HIGHLAND"
+    defense_multiplier: 1.5
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 25.0673
+    lng: 121.3658
+    parent_region: "NORTH"
+  NORTH_TAOYUAN_PLATEAU:
+    name: "桃園台地"
+    type: "PLAIN"
+    defense_multiplier: 1.1
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 24.9892
+    lng: 121.3135
+    parent_region: "NORTH"
+  NORTH_KEELUNG:
+    name: "基隆山城"
+    type: "PORT_CITY"
+    defense_multiplier: 1.4
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    lat: 25.1276
+    lng: 121.7391
+    parent_region: "NORTH"
+  BEACH_JINSHAN:
+    name: "新北金山沙灘"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 25.2230
+    lng: 121.6480
+    parent_region: "NORTH"
+  BEACH_BALI_TAMSUI:
+    name: "八里淡水灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 25.1610
+    lng: 121.4138
+    parent_region: "NORTH"
+  BEACH_ZHUWEI:
+    name: "桃園竹圍沙灘"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 25.1150
+    lng: 121.2450
+    parent_region: "NORTH"
+  BEACH_TAOYUAN:
+    name: "桃園大園灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 25.0620
+    lng: 121.1960
+    parent_region: "NORTH"
+
+  # --- 中部 (CENTRAL) ---
+  CENTRAL_HSINCHU_URBAN:
+    name: "新竹都會區"
+    type: "URBAN"
+    defense_multiplier: 1.4
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 24.7836
+    lng: 120.9975
+    parent_region: "CENTRAL"
+  CENTRAL_MIAOLI_HILLS:
+    name: "苗栗丘陵"
+    type: "HIGHLAND"
+    defense_multiplier: 1.3
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 24.5649
+    lng: 120.8208
+    parent_region: "CENTRAL"
+  CENTRAL_TAICHUNG_URBAN:
+    name: "台中市區"
+    type: "URBAN"
+    defense_multiplier: 1.5
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 24.1477
+    lng: 120.6736
+    parent_region: "CENTRAL"
+  CENTRAL_CHANGHUA_PLAIN:
+    name: "彰化平原"
+    type: "PLAIN"
+    defense_multiplier: 1.0
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 24.0518
+    lng: 120.5161
+    parent_region: "CENTRAL"
+  BEACH_HSINCHU:
+    name: "新竹南寮灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 24.8465
+    lng: 120.9231
+    parent_region: "CENTRAL"
+  BEACH_TAICHUNG:
+    name: "台中梧棲灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 24.3630
+    lng: 120.5850
+    parent_region: "CENTRAL"
+  BEACH_BUDAI:
+    name: "嘉義布袋灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 2.0
+    landing_zone: true
+    is_passable: true
+    lat: 23.3830
+    lng: 120.1500
+    parent_region: "CENTRAL"
+
+  # --- 南部 (SOUTH) ---
+  SOUTH_YUNLIN_PLAIN:
+    name: "雲林平原"
+    type: "PLAIN"
+    defense_multiplier: 1.0
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 23.7092
+    lng: 120.4313
+    parent_region: "SOUTH"
+  SOUTH_CHIAYI_PLAIN:
+    name: "嘉義平原"
+    type: "PLAIN"
+    defense_multiplier: 1.0
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 23.4800
+    lng: 120.4491
+    parent_region: "SOUTH"
+  SOUTH_TAINAN_URBAN:
+    name: "台南都會區"
+    type: "URBAN"
+    defense_multiplier: 1.4
+    movement_cost: 1.4
+    landing_zone: false
+    is_passable: true
+    lat: 22.9997
+    lng: 120.2270
+    parent_region: "SOUTH"
+  SOUTH_KAOHSIUNG_URBAN:
+    name: "高雄工業核心"
+    type: "PORT_CITY"
+    defense_multiplier: 1.6
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 22.6273
+    lng: 120.3014
+    parent_region: "SOUTH"
+  SOUTH_PINGTUNG_PLAIN:
+    name: "屏東平原"
+    type: "PLAIN"
+    defense_multiplier: 1.0
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 22.6761
+    lng: 120.4941
+    parent_region: "SOUTH"
+  BEACH_TAINAN:
+    name: "台南喜樹沙灘"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 22.9300
+    lng: 120.1700
+    parent_region: "SOUTH"
+  BEACH_SIZIHWAN:
+    name: "高雄西子灣"
+    type: "BEACH"
+    defense_multiplier: 0.5
+    movement_cost: 1.8
+    landing_zone: true
+    is_passable: true
+    lat: 22.6250
+    lng: 120.2630
+    parent_region: "SOUTH"
+  BEACH_KAOHSIUNG_ZUOYING:
+    name: "高雄左營灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.5
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 22.7050
+    lng: 120.2750
+    parent_region: "SOUTH"
+  BEACH_JIALUTANG:
+    name: "屏東加祿堂沙灘"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 22.3150
+    lng: 120.6230
+    parent_region: "SOUTH"
+  BEACH_JIA_DONG:
+    name: "屏東加冬灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 22.4080
+    lng: 120.5350
+    parent_region: "SOUTH"
+  BEACH_HENGCHUN:
+    name: "恆春半島灘頭"
+    type: "BEACH"
+    defense_multiplier: 0.4
+    movement_cost: 2.0
+    landing_zone: true
+    is_passable: true
+    lat: 21.9400
+    lng: 120.7800
+    parent_region: "SOUTH"
+
+  # --- 東部 (EAST) ---
+  EAST_YILAN_PLAIN:
+    name: "宜蘭平原"
+    type: "PLAIN"
+    defense_multiplier: 1.2
+    movement_cost: 1.1
+    landing_zone: false
+    is_passable: true
+    lat: 24.7570
+    lng: 121.7530
+    parent_region: "EAST"
+  EAST_HUALIEN_URBAN:
+    name: "花蓮都會區"
+    type: "PORT_CITY"
+    defense_multiplier: 1.4
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 23.9760
+    lng: 121.6040
+    parent_region: "EAST"
+  EAST_TAITUNG_PLAIN:
+    name: "台東平原"
+    type: "PLAIN"
+    defense_multiplier: 1.0
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 22.7550
+    lng: 121.1500
+    parent_region: "EAST"
+  BEACH_YILAN_ZHUANGWEI:
+    name: "宜蘭壯圍利澤"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 24.7300
+    lng: 121.8200
+    parent_region: "EAST"
+  BEACH_QIXINGTAN:
+    name: "花蓮七星潭"
+    type: "BEACH"
+    defense_multiplier: 0.4
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 24.0300
+    lng: 121.6350
+    parent_region: "EAST"
+  BEACH_ZHIBEN:
+    name: "台東知本沙灘"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.5
+    landing_zone: true
+    is_passable: true
+    lat: 22.6750
+    lng: 121.0650
+    parent_region: "EAST"
+
+  # --- 特殊與離島 (SPECIAL & ISLANDS) ---
+  MOUNTAIN_CENTRAL:
+    name: "中央山脈"
+    type: "IMPASSABLE"
+    defense_multiplier: 3.0
+    movement_cost: 10.0
+    landing_zone: false
+    is_passable: false
+    lat: 23.8000
+    lng: 121.0500
+    parent_region: "CENTRAL"
+  ISLAND_PENGHU:
+    name: "澎湖群島"
+    type: "URBAN"
+    defense_multiplier: 1.3
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 23.5710
+    lng: 119.5790
+    parent_region: "ISLANDS"
+
+# ──────────────────────────────────────────────
+# 區域連接圖 (Adjacency) - 修正版
+# ──────────────────────────────────────────────
+adjacency:
+  # 修正：台北↔宜蘭（雪山隧道），雙向加入
+  NORTH_TAIPEI_BASIN: ["NORTH_LINKOU_PLATEAU", "NORTH_TAOYUAN_PLATEAU", "NORTH_KEELUNG", "BEACH_BALI_TAMSUI", "BEACH_JINSHAN", "EAST_YILAN_PLAIN"]
+  
+  # 修正：桃園台地↔林口（加回雙向）
+  NORTH_LINKOU_PLATEAU: ["NORTH_TAIPEI_BASIN", "NORTH_TAOYUAN_PLATEAU", "BEACH_ZHUWEI"]
+  NORTH_TAOYUAN_PLATEAU: ["NORTH_TAIPEI_BASIN", "NORTH_LINKOU_PLATEAU", "CENTRAL_HSINCHU_URBAN", "BEACH_ZHUWEI", "BEACH_TAOYUAN"]
+  
+  CENTRAL_HSINCHU_URBAN: ["NORTH_TAOYUAN_PLATEAU", "CENTRAL_MIAOLI_HILLS", "BEACH_HSINCHU"]
+  CENTRAL_MIAOLI_HILLS: ["CENTRAL_HSINCHU_URBAN", "CENTRAL_TAICHUNG_URBAN"]
+  CENTRAL_TAICHUNG_URBAN: ["CENTRAL_MIAOLI_HILLS", "CENTRAL_CHANGHUA_PLAIN", "BEACH_TAICHUNG"]
+  CENTRAL_CHANGHUA_PLAIN: ["CENTRAL_TAICHUNG_URBAN", "SOUTH_YUNLIN_PLAIN"]
+  SOUTH_YUNLIN_PLAIN: ["CENTRAL_CHANGHUA_PLAIN", "SOUTH_CHIAYI_PLAIN", "BEACH_BUDAI"]
+  SOUTH_CHIAYI_PLAIN: ["SOUTH_YUNLIN_PLAIN", "SOUTH_TAINAN_URBAN"]
+  SOUTH_TAINAN_URBAN: ["SOUTH_CHIAYI_PLAIN", "SOUTH_KAOHSIUNG_URBAN", "BEACH_TAINAN"]
+  SOUTH_KAOHSIUNG_URBAN: ["SOUTH_TAINAN_URBAN", "SOUTH_PINGTUNG_PLAIN", "BEACH_SIZIHWAN", "BEACH_KAOHSIUNG_ZUOYING"]
+  
+  # 修正：屏東↔台東（南迴公路），恆春改由屏東連（不跨山）
+  SOUTH_PINGTUNG_PLAIN: ["SOUTH_KAOHSIUNG_URBAN", "BEACH_JIALUTANG", "BEACH_JIA_DONG", "BEACH_HENGCHUN", "EAST_TAITUNG_PLAIN"]
+  
+  # 修正：宜蘭↔花蓮（蘇花公路），台北連通
+  EAST_YILAN_PLAIN: ["BEACH_YILAN_ZHUANGWEI", "NORTH_TAIPEI_BASIN", "EAST_HUALIEN_URBAN"]
+  
+  # 修正：花蓮↔台東（花東縱谷/海岸公路）
+  EAST_HUALIEN_URBAN: ["BEACH_QIXINGTAN", "EAST_YILAN_PLAIN", "EAST_TAITUNG_PLAIN"]
+  
+  # 修正：移除台東直接跨山連恆春
+  EAST_TAITUNG_PLAIN: ["BEACH_ZHIBEN", "EAST_HUALIEN_URBAN", "SOUTH_PINGTUNG_PLAIN"]
+
+# ──────────────────────────────────────────────
+# 登陸路線 (Sea Approaches)
+# ──────────────────────────────────────────────
+sea_approaches:
+  TAIWAN_STRAIT_NORTH: ["BEACH_JINSHAN", "BEACH_BALI_TAMSUI", "BEACH_ZHUWEI", "BEACH_TAOYUAN", "BEACH_HSINCHU"]
+  TAIWAN_STRAIT_CENTRAL: ["BEACH_TAICHUNG", "BEACH_BUDAI"]
+  TAIWAN_STRAIT_SOUTH: ["BEACH_TAINAN", "BEACH_SIZIHWAN", "BEACH_KAOHSIUNG_ZUOYING", "BEACH_JIALUTANG", "BEACH_JIA_DONG"]
+  PACIFIC_OCEAN: ["BEACH_YILAN_ZHUANGWEI", "BEACH_QIXINGTAN", "BEACH_ZHIBEN", "BEACH_HENGCHUN"]
+  # 離島進入路徑
+  OFFSHORE_ISLANDS: ["ISLAND_PENGHU"]

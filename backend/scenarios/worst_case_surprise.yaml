@@ -1,0 +1,45 @@
+# scenarios/worst_case_surprise.yaml
+# 最壞情境 - 突襲，低準備，無外援
+
+scenario_id: "worst_case_surprise"
+scenario_name: "突襲最壞情境"
+description: "PLA突襲，台灣低準備狀態，無外部支援，測試最低防禦能力底線"
+
+roc_preparation:
+  mine_density: 15
+  mine_type: "ANTI_TANK"
+  reserve_mobilized: false
+  ammo_stockpile_days: 14
+  fuel_reserve_days: 30
+  intelligence:
+    quality: 0.25
+    sources:
+      own_capability: 0.25
+      us_satellite: false
+      us_awacs: false
+
+pla_initial:
+  strategy: "HYBRID"
+  campaign_plan: "ENVELOPMENT"
+  intelligence:
+    quality: 0.85
+    sources:
+      own_capability: 0.8
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "NONE"
+    intervention_day: null
+    enabled_items: []
+
+environment:
+  weather_initial: "CLOUDY"
+  season: "WINTER"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.0
+  fifth_column_enabled: true
+
+extensions: {}

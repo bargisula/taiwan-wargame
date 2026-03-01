@@ -1,0 +1,398 @@
+# event_config.yaml
+# 事件定義檔 — 所有事件從此讀取，引擎不寫死
+#
+# trigger.type 說明：
+#   day_min       : self.day >= day_min 時每回合檢查機率
+#   random        : 每回合隨機觸發，不限條件
+#   facility_hp   : 指定設施 HP 低於 threshold 時觸發
+#   counter       : requires_event 已觸發後才能觸發
+#   unit_condition: 兵力條件 (roc_naval_alive / pla_missile_hits)
+#   strategy      : pla_initial.strategy 符合時才啟用
+#
+# effects 欄位直接 merge 進 context，phase 自動吃到
+# duration_turns: -1 = 持續到設施修復或手動移除
+# once: true = 整場只觸發一次
+# strategy_filter: null = 所有場景，否則只在指定 strategy 觸發
+
+events:
+
+  # ══════════════════════════════════════════════════════
+  # 環境類
+  # ══════════════════════════════════════════════════════
+
+  EVT_TYPHOON_PERSIST:
+    name: 颱風持續效果
+    category: environment
+    trigger:
+      type: random
+    probability: 0.0          # 由 _resolve_weather 觸發，非獨立事件
+    strategy_filter: null
+    effects:
+      air_sortie_mult: 0.0
+      naval_effectiveness: 0.1
+      landing_difficulty: 3.0
+      hit_rate_mult: 0.3
+    duration_turns: 6         # 3天×2回合
+    once: false
+
+  EVT_FOG:
+    name: 濃霧
+    category: environment
+    trigger:
+      type: random
+    probability: 0.04
+    strategy_filter: null
+    effects:
+      hit_rate_mult: 0.6
+      air_sortie_mult: 0.3
+    duration_turns: 4
+    once: false
+
+  # ══════════════════════════════════════════════════════
+  # 設施被打類 (facility_hp 觸發)
+  # ══════════════════════════════════════════════════════
+
+  EVT_RADAR_LUSHAN_HIT:
+    name: 樂山雷達被摧毀
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: radar_lushan
+      threshold: 0.5
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      roc_hit_rate_mult: 0.85
+      roc_intel_quality_delta: -0.15
+    duration_turns: -1        # 持續到修復
+    once: true
+
+  EVT_AIRFIELD_CCG_HIT:
+    name: 清泉崗機場重創
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: airfield_ccg
+      threshold: 0.5
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      roc_air_sortie_mult: 0.4
+    duration_turns: 16        # 8天×2回合
+    once: true
+
+  EVT_PATRIOT_HIT:
+    name: 愛國者陣地被摧毀
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: patriot_battery
+      threshold: 0.4
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      roc_air_defense_strength_mult: 0.7
+    duration_turns: -1
+    once: true
+
+  EVT_HENGSHAN_HIT:
+    name: 衡山指揮所被炸
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: command_hengshan
+      threshold: 0.5
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      roc_hit_rate_mult: 0.8
+      roc_concentration_mult: 0.7   # target_selector concentration 降低
+    duration_turns: 12        # 6天
+    once: true
+
+  EVT_NUCLEAR_HIT:
+    name: 核電廠遭襲
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: nuclear_plant
+      threshold: 0.6
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      roc_morale_mult: 0.85
+      roc_ammo_supply_mult: 0.8     # 補給量下降
+    duration_turns: -1
+    once: true
+
+  EVT_PORT_KEELUNG_HIT:
+    name: 基隆港受損
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: port_keelung
+      threshold: 0.5
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      pla_supply_mult: 0.7          # PLA 補給通路受阻
+      roc_ammo_supply_mult: 0.85
+    duration_turns: -1
+    once: true
+
+  EVT_PORT_KAOHSIUNG_HIT:
+    name: 高雄港受損
+    category: facility
+    trigger:
+      type: facility_hp
+      facility: port_kaohsiung
+      threshold: 0.5
+    probability: 1.0
+    strategy_filter: null
+    effects:
+      roc_ammo_supply_mult: 0.85
+    duration_turns: -1
+    once: true
+
+  # ══════════════════════════════════════════════════════
+  # 封鎖類 (strategy = BLOCKADE)
+  # ══════════════════════════════════════════════════════
+
+  EVT_BLOCKADE_KEELUNG:
+    name: 基隆港被封鎖
+    category: blockade
+    trigger:
+      type: strategy
+      strategy: BLOCKADE
+    probability: 0.80
+    strategy_filter: BLOCKADE
+    effects:
+      roc_ammo_supply_mult: 0.6
+      roc_morale_mult: 0.95
+    duration_turns: 999
+    once: true
+
+  EVT_BLOCKADE_KAOHSIUNG:
+    name: 高雄港被封鎖
+    category: blockade
+    trigger:
+      type: strategy
+      strategy: BLOCKADE
+    probability: 0.80
+    strategy_filter: BLOCKADE
+    effects:
+      roc_ammo_supply_mult: 0.6
+    duration_turns: 999
+    once: true
+
+  EVT_BLOCKADE_ENERGY:
+    name: 能源進口中斷
+    category: blockade
+    trigger:
+      type: day_min
+      day_min: 14
+    probability: 0.90
+    strategy_filter: BLOCKADE
+    effects:
+      roc_air_sortie_mult: 0.7
+      roc_morale_mult: 0.92
+    duration_turns: 999
+    once: true
+
+  EVT_CABLE_CUT:
+    name: 海底光纜斷裂
+    category: blockade
+    trigger:
+      type: day_min
+      day_min: 1
+    probability: 0.60
+    strategy_filter: BLOCKADE
+    effects:
+      roc_intel_quality_delta: -0.20
+    duration_turns: 16        # 8天
+    once: true
+
+  EVT_CIVILIAN_SHORTAGE:
+    name: 民生物資短缺
+    category: blockade
+    trigger:
+      type: day_min
+      day_min: 28
+    probability: 0.70
+    strategy_filter: BLOCKADE
+    effects:
+      roc_morale_mult: 0.88
+    duration_turns: 999
+    once: true
+
+  # ══════════════════════════════════════════════════════
+  # 斬首類 (strategy = DECAPITATION)
+  # ══════════════════════════════════════════════════════
+
+  EVT_DECAP_SUCCESS:
+    name: 斬首突襲成功
+    category: decapitation
+    trigger:
+      type: strategy
+      strategy: DECAPITATION
+    probability: 0.25
+    strategy_filter: DECAPITATION
+    effects:
+      roc_hit_rate_mult: 0.6
+      roc_concentration_mult: 0.5
+      roc_morale_mult: 0.85
+    duration_turns: 16
+    once: true
+
+  EVT_COMM_DISRUPTED:
+    name: 通訊中繼被癱瘓
+    category: decapitation
+    trigger:
+      type: strategy
+      strategy: DECAPITATION
+    probability: 0.40
+    strategy_filter: DECAPITATION
+    effects:
+      roc_concentration_mult: 0.65
+      roc_hit_rate_mult: 0.85
+    duration_turns: 10
+    once: true
+
+  EVT_BACKUP_CMD:
+    name: 佳山備援指揮所啟動
+    category: decapitation
+    trigger:
+      type: counter
+      requires_event: EVT_DECAP_SUCCESS
+    probability: 0.60
+    strategy_filter: DECAPITATION
+    effects:
+      roc_hit_rate_mult: 1.10   # 部分恢復
+      roc_concentration_mult: 1.15
+    duration_turns: 999
+    once: true
+
+  # ══════════════════════════════════════════════════════
+  # 國際類
+  # ══════════════════════════════════════════════════════
+
+  EVT_US_ESCALATE:
+    name: 美日介入升級
+    category: international
+    trigger:
+      type: day_min
+      day_min: 6
+    probability: 0.15         # 每回合基礎機率
+    prob_scale_per_day: 0.01  # 每天 +1%（ROC 撐越久升得越高）
+    prob_max: 0.40            # 上限 40%
+    strategy_filter: null
+    effects:
+      roc_hit_rate: 0.05          # USSupportModifier 讀取（累加 delta）
+      pla_radar_efficiency: -0.05 # USSupportModifier 讀取（負值為懲罰）
+    duration_turns: 999
+    once: false               # 可多次，累積
+
+  EVT_UN_CEASEFIRE:
+    name: 聯合國停火壓力
+    category: international
+    trigger:
+      type: day_min
+      day_min: 28
+    probability: 0.50
+    strategy_filter: null
+    effects:
+      pla_missile_skip_prob: 0.05   # PLA missile phase 每回合有機率跳過
+    duration_turns: 999
+    once: true
+
+  # ══════════════════════════════════════════════════════
+  # 戰場意外類
+  # ══════════════════════════════════════════════════════
+
+  EVT_PLA_SUPPLY_SUNK:
+    name: PLA補給船被擊沉
+    category: battlefield
+    trigger:
+      type: unit_condition
+      condition: roc_naval_alive
+      threshold: 1
+    probability: 0.12
+    strategy_filter: null
+    effects:
+      pla_ammo_supply_today: 0.0    # 當天補給歸零
+    duration_turns: 2
+    once: false
+
+  EVT_PLA_CMD_DAMAGED:
+    name: PLA指揮鏈受損
+    category: battlefield
+    trigger:
+      type: unit_condition
+      condition: pla_missile_hits_cumulative
+      threshold: 5
+    probability: 0.30
+    strategy_filter: null
+    effects:
+      pla_concentration_mult: 0.6
+    duration_turns: 8
+    once: false
+
+  # ══════════════════════════════════════════════════════
+  # 網路戰類
+  # ══════════════════════════════════════════════════════
+
+  EVT_CYBER_DDOS:
+    name: 大規模DDoS攻擊
+    category: cyber
+    trigger:
+      type: day_min
+      day_min: 1
+    probability: 0.80
+    strategy_filter: null
+    effects:
+      roc_intel_quality_delta: -0.10
+    duration_turns: 6
+    once: true
+
+  EVT_CYBER_GRID:
+    name: 電網遭入侵
+    category: cyber
+    trigger:
+      type: random
+    probability: 0.04
+    strategy_filter: null
+    effects:
+      roc_morale_mult: 0.93
+      roc_ammo_supply_mult: 0.90
+    duration_turns: 4
+    once: false
+
+  # ══════════════════════════════════════════════════════
+  # 社會心理類
+  # ══════════════════════════════════════════════════════
+
+  EVT_DISINFORMATION:
+    name: 假消息瘋傳
+    category: social
+    trigger:
+      type: random
+    probability: 0.06
+    prob_scale_fifth_column: 2.0   # fifth_column_enabled 時觸發機率加倍
+    strategy_filter: null
+    effects:
+      roc_morale_mult: 0.90
+    duration_turns: 6
+    once: false
+
+  EVT_MEDICAL_SHORTAGE:
+    name: 醫療物資短缺
+    category: social
+    trigger:
+      type: day_min
+      day_min: 28
+    probability: 0.70
+    strategy_filter: null
+    effects:
+      roc_morale_mult: 0.92
+    duration_turns: 999
+    once: true

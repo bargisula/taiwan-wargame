@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+.pytest_cache/
+pytest-cache-files-*/
+*.db
+*.db-journal
+
+# Node.js / Frontend
+node_modules/
+dist/
+.vite/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Logs & temp
+*.log
+*.tmp
+
+# Internal / debug files
+test_debug.py
+test_navy*.py
+test_engine.py
+test_engine+MC.py
+test_v3.py
+CLAUDE.md
+NAVAL_PHASE_ANALYSIS.md
+chech*.html
+mc_report.html
+sanity_report.html
+publish.py
+start.txt
+*.json
+創作記錄/
+外包檔/

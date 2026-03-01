@@ -1,0 +1,704 @@
+# infrastructure.yaml
+# 第一島鏈軍事設施清單 v1.1
+# 完全符合外包規格書規範
+
+version: "1.1"
+
+facilities:
+
+  # ──────────────────────────────────────────────
+  # 中國 (PLA) - 福建省 (CN_FUJIAN)
+  # ──────────────────────────────────────────────
+  PLA_HUIAN_AFB:
+    name: "惠安空軍基地"
+    name_en: "Huian Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 25.0314
+    lng: 118.7997
+    territory_id: "CN_FUJIAN"
+    strategic_value: 90
+    hardness: 45
+    capacity: "36 fighters"
+    notes: "前線機場，距台灣極近"
+
+  PLA_LONGTIAN_AFB:
+    name: "龍田空軍基地"
+    name_en: "Longtian Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 25.5742
+    lng: 119.4628
+    territory_id: "CN_FUJIAN"
+    strategic_value: 88
+    hardness: 45
+    capacity: "24 fighters"
+
+  PLA_ZHANGZHOU_AFB:
+    name: "漳州空軍基地"
+    name_en: "Zhangzhou Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 24.5644
+    lng: 117.6536
+    territory_id: "CN_FUJIAN"
+    strategic_value: 85
+    hardness: 40
+
+  PLA_LIANCHENG_AFB:
+    name: "連城空軍基地"
+    name_en: "Liancheng Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 25.6761
+    lng: 116.7553
+    territory_id: "CN_FUJIAN"
+    strategic_value: 82
+    hardness: 70
+
+  PLA_XIAMEN_NB:
+    name: "廈門海軍基地"
+    name_en: "Xiamen Naval Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 24.4722
+    lng: 118.0641
+    territory_id: "CN_FUJIAN"
+    strategic_value: 85
+    hardness: 35
+
+  PLA_SANDUAO_NB:
+    name: "三都澳海軍基地"
+    name_en: "Sanduao Naval Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 26.6508
+    lng: 119.7402
+    territory_id: "CN_FUJIAN"
+    strategic_value: 92
+    hardness: 50
+
+  PLA_FUZHOU_MISSILE:
+    name: "福州導彈旅陣地"
+    name_en: "Fuzhou Missile Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 26.0742
+    lng: 119.2978
+    territory_id: "CN_FUJIAN"
+    strategic_value: 90
+    hardness: 60
+
+  PLA_DONGSHAN_CAMP:
+    name: "東山島登陸訓練場"
+    name_en: "Dongshan Training Camp"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 23.6600
+    lng: 117.4200
+    territory_id: "CN_FUJIAN"
+    strategic_value: 80
+    hardness: 40
+
+  PLA_PUTIAN_RADAR:
+    name: "莆田雷達站"
+    name_en: "Putian Radar Station"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 25.4300
+    lng: 119.0100
+    territory_id: "CN_FUJIAN"
+    strategic_value: 75
+    hardness: 30
+
+  # ──────────────────────────────────────────────
+  # 中國 (PLA) - 浙江省 (CN_ZHEJIANG)
+  # ──────────────────────────────────────────────
+  PLA_ZHOUSHAN_NB:
+    name: "舟山海軍基地"
+    name_en: "Zhoushan Naval Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 29.9880
+    lng: 122.1480
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 95
+    hardness: 40
+
+  PLA_LUQIAO_AFB:
+    name: "台州路橋空軍基地"
+    name_en: "Luqiao Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 28.5630
+    lng: 121.4280
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 85
+    hardness: 45
+
+  PLA_QUZHOU_AFB:
+    name: "衢州空軍基地"
+    name_en: "Quzhou Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 28.9650
+    lng: 118.8990
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 80
+    hardness: 50
+
+  PLA_WENZHOU_NB:
+    name: "溫州海軍碼頭"
+    name_en: "Wenzhou Naval Port"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 28.0160
+    lng: 120.6480
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 75
+    hardness: 30
+
+  PLA_NINGBO_AFB:
+    name: "寧波莊橋空軍基地"
+    name_en: "Ningbo Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 29.8250
+    lng: 121.4630
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 80
+    hardness: 45
+
+  PLA_JIAXING_AFB:
+    name: "嘉興空軍基地"
+    name_en: "Jiaxing Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 30.7100
+    lng: 120.6800
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 75
+    hardness: 40
+
+  PLA_YIWU_AFB:
+    name: "義烏空軍基地"
+    name_en: "Yiwu Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 29.3400
+    lng: 120.0300
+    territory_id: "CN_ZHEJIANG"
+    strategic_value: 70
+    hardness: 40
+
+  # ──────────────────────────────────────────────
+  # 中國 (PLA) - 廣東省 (CN_GUANGDONG)
+  # ──────────────────────────────────────────────
+  PLA_SHANTOU_NB:
+    name: "汕頭海軍基地"
+    name_en: "Shantou Naval Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 23.3510
+    lng: 116.6850
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 82
+    hardness: 35
+
+  PLA_WAISHA_AFB:
+    name: "汕頭外砂空軍基地"
+    name_en: "Waisha Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 23.4300
+    lng: 116.7610
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 85
+    hardness: 40
+
+  PLA_HUANGPI_AFB:
+    name: "揭陽普寧空軍基地"
+    name_en: "Huangpi Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 23.5510
+    lng: 116.5050
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 75
+    hardness: 40
+
+  PLA_MEIZHOU_AFB:
+    name: "梅州空軍基地"
+    name_en: "Meizhou Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 24.2650
+    lng: 116.1010
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 70
+    hardness: 40
+
+  PLA_MEIZHOU_RADAR:
+    name: "梅州遠程雷達站"
+    name_en: "Meizhou Radar Station"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 24.2600
+    lng: 116.1200
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 85
+    hardness: 60
+
+  PLA_XINGNING_AFB:
+    name: "興寧空軍基地"
+    name_en: "Xingning Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 24.1500
+    lng: 115.7500
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 70
+    hardness: 40
+
+  PLA_HUIZHOU_AFB:
+    name: "惠州空軍基地"
+    name_en: "Huizhou Air Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 23.0500
+    lng: 114.6000
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 75
+    hardness: 40
+
+  PLA_CHAOZHOU_MISSILE:
+    name: "潮州導彈營部"
+    name_en: "Chaozhou Missile Base"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 23.6600
+    lng: 116.6300
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 80
+    hardness: 50
+
+  PLA_NAN_AO_RADAR:
+    name: "南澳島雷達站"
+    name_en: "Nanao Radar Station"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 23.4200
+    lng: 117.0200
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 80
+    hardness: 40
+
+  PLA_SHANWEI_NB:
+    name: "汕尾海軍前哨"
+    name_en: "Shanwei Naval Outpost"
+    country: "CN"
+    side: "PLA"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 22.7800
+    lng: 115.3600
+    territory_id: "CN_GUANGDONG"
+    strategic_value: 70
+    hardness: 30
+
+  # ──────────────────────────────────────────────
+  # 美國與日本 - 沖繩縣 (JP_OKINAWA)
+  # ──────────────────────────────────────────────
+  US_KADENA_AB:
+    name: "嘉手納空軍基地"
+    name_en: "Kadena Air Base"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 26.3550
+    lng: 127.7670
+    territory_id: "JP_OKINAWA"
+    strategic_value: 100
+    hardness: 60
+
+  US_FUTENMA_MCAS:
+    name: "普天間飛行場"
+    name_en: "MCAS Futenma"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 26.2750
+    lng: 127.7580
+    territory_id: "JP_OKINAWA"
+    strategic_value: 85
+    hardness: 40
+
+  US_WHITE_BEACH_NB:
+    name: "白灘海軍基地"
+    name_en: "White Beach Naval Facility"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 26.3000
+    lng: 127.9150
+    territory_id: "JP_OKINAWA"
+    strategic_value: 90
+    hardness: 35
+
+  JP_NAHA_AB:
+    name: "那霸空軍基地"
+    name_en: "JASDF Naha Air Base"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 26.2050
+    lng: 127.6450
+    territory_id: "JP_OKINAWA"
+    strategic_value: 92
+    hardness: 50
+
+  US_CAMP_SCHWAB:
+    name: "施瓦布軍營"
+    name_en: "Camp Schwab"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 26.5250
+    lng: 128.0410
+    territory_id: "JP_OKINAWA"
+    strategic_value: 75
+    hardness: 45
+
+  US_CAMP_HANSEN:
+    name: "漢森軍營"
+    name_en: "Camp Hansen"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 26.4550
+    lng: 127.9150
+    territory_id: "JP_OKINAWA"
+    strategic_value: 70
+    hardness: 45
+
+  JP_YONAGUNI_RADAR:
+    name: "與那國島雷達站"
+    name_en: "Yonaguni Coast Observation Unit"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 24.4670
+    lng: 123.0110
+    territory_id: "JP_OKINAWA"
+    strategic_value: 85
+    hardness: 50
+
+  JP_MIYAKO_MISSILE:
+    name: "宮古島導彈基地"
+    name_en: "JGSDF Camp Miyako"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 24.7850
+    lng: 125.3350
+    territory_id: "JP_OKINAWA"
+    strategic_value: 90
+    hardness: 55
+
+  JP_ISHIGAKI_CAMP:
+    name: "石垣島駐屯地"
+    name_en: "Camp Ishigaki"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 24.3950
+    lng: 124.2050
+    territory_id: "JP_OKINAWA"
+    strategic_value: 88
+    hardness: 50
+
+  US_TORII_STATION:
+    name: "鳥居通訊站"
+    name_en: "Torii Station"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 26.3800
+    lng: 127.7300
+    territory_id: "JP_OKINAWA"
+    strategic_value: 80
+    hardness: 40
+
+  US_CAMP_FOSTER:
+    name: "福斯特軍營"
+    name_en: "Camp Foster"
+    country: "US"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 26.3000
+    lng: 127.7800
+    territory_id: "JP_OKINAWA"
+    strategic_value: 80
+    hardness: 40
+
+  JP_OKINAWA_RADAR:
+    name: "南城市知念雷達站"
+    name_en: "Chinen Radar Station"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 26.1600
+    lng: 127.8100
+    territory_id: "JP_OKINAWA"
+    strategic_value: 75
+    hardness: 30
+
+  # ──────────────────────────────────────────────
+  # 日本 - 鹿兒島縣 (JP_KAGOSHIMA)
+  # ──────────────────────────────────────────────
+  JP_KANOYA_AB:
+    name: "鹿屋航空基地"
+    name_en: "Kanoya Air Base"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 31.3650
+    lng: 130.8450
+    territory_id: "JP_KAGOSHIMA"
+    strategic_value: 85
+    hardness: 40
+
+  JP_AMAMI_MISSILE:
+    name: "奄美大島駐屯地"
+    name_en: "Camp Amami"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 28.4350
+    lng: 129.4350
+    territory_id: "JP_KAGOSHIMA"
+    strategic_value: 82
+    hardness: 50
+
+  JP_MAGESHIMA_BASE:
+    name: "馬毛島訓練基地"
+    name_en: "Mageshima Base"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 30.7350
+    lng: 130.8550
+    territory_id: "JP_KAGOSHIMA"
+    strategic_value: 80
+    hardness: 30
+
+  JP_TANEGASHIMA_SPACE:
+    name: "種子島宇宙中心"
+    name_en: "Tanegashima Space Center"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 30.3750
+    lng: 130.9550
+    territory_id: "JP_KAGOSHIMA"
+    strategic_value: 70
+    hardness: 20
+
+  JP_NYUTABARU_AB:
+    name: "新田原空軍基地"
+    name_en: "Nyutabaru Air Base"
+    country: "JP"
+    side: "JAPAN"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 32.0800
+    lng: 131.4500
+    territory_id: "JP_KAGOSHIMA"
+    strategic_value: 85
+    hardness: 45
+
+  # ──────────────────────────────────────────────
+  # 菲律賓北部 (PH_NORTH_LUZON)
+  # ──────────────────────────────────────────────
+  US_CLARK_AB:
+    name: "克拉克空軍基地"
+    name_en: "Clark Air Base"
+    country: "PH"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 15.1850
+    lng: 120.5590
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 85
+    hardness: 30
+
+  US_SUBIC_NB:
+    name: "蘇比克灣港"
+    name_en: "Subic Bay"
+    country: "PH"
+    side: "US"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 14.8210
+    lng: 120.2780
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 88
+    hardness: 30
+
+  PH_BASA_AB:
+    name: "巴薩空軍基地"
+    name_en: "Basa Air Base"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 14.9850
+    lng: 120.4850
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 75
+    hardness: 35
+
+  PH_LAL_LO_AFB:
+    name: "拉洛機場"
+    name_en: "Lal-lo Airport"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 18.1750
+    lng: 121.7550
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 80
+    hardness: 25
+
+  PH_MAVULIS_POST:
+    name: "雅米島前哨站"
+    name_en: "Mavulis Island Station"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 21.1150
+    lng: 121.9550
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 75
+    hardness: 20
+
+  PH_LAOAG_AB:
+    name: "佬沃空軍機場"
+    name_en: "Laoag Airport"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 18.1780
+    lng: 120.5320
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 70
+    hardness: 25
+
+  PH_FORT_MAGSAYSAY:
+    name: "麥格塞塞堡軍營"
+    name_en: "Fort Magsaysay"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 15.4400
+    lng: 121.0800
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 70
+    hardness: 40
+
+  PH_CASIGURAN_NB:
+    name: "卡西古蘭海軍基地"
+    name_en: "Casiguran Naval Base"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 16.2700
+    lng: 122.1200
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 65
+    hardness: 30
+
+  PH_ITBAYAT_RADAR:
+    name: "伊特巴亞特雷達站"
+    name_en: "Itbayat Radar"
+    country: "PH"
+    side: "PHILIPPINES"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 20.7800
+    lng: 121.8400
+    territory_id: "PH_NORTH_LUZON"
+    strategic_value: 75
+    hardness: 25

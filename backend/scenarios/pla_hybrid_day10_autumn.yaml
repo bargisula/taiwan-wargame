@@ -1,0 +1,49 @@
+# scenarios/pla_hybrid_day10_autumn.yaml
+# PLA混合戰略，美日第10天中度介入，秋季，ROC高準備
+
+scenario_id: "pla_hybrid_day10_autumn"
+scenario_name: "PLA混合戰略(第10天)秋季情境"
+description: "PLA採取混合戰略,包含飛彈打擊、封鎖與登陸行動。美日於第10天開始介入,提供中度支援。秋季天氣多變,ROC準備度偏高。"
+
+roc_preparation:
+  mine_density: 75
+  mine_type: "MIXED"
+  reserve_mobilized: true
+  ammo_stockpile_days: 45
+  fuel_reserve_days: 90
+  intelligence:
+    quality: 0.7
+    sources:
+      own_capability: 0.7
+      us_satellite: false
+      us_awacs: false
+
+pla_initial:
+  strategy: "HYBRID"
+  campaign_plan: "PINCER"
+  intelligence:
+    quality: 0.65
+    sources:
+      own_capability: 0.65
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "MEDIUM"
+    intervention_day: 10
+    enabled_items:
+      - "satellite_intel"
+      - "awacs_support"
+      - "logistics_support"
+      - "electronic_warfare"
+
+environment:
+  weather_initial: "CLOUDY"
+  season: "AUTUMN"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.1
+  fifth_column_enabled: true
+
+extensions: {}

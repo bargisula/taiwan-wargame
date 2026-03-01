@@ -1,0 +1,50 @@
+# scenarios/hybrid_blockade_envelopment_2027.yaml
+# 2027聯合封鎖與混合突擊，美日第3天中度介入，秋季
+
+scenario_id: "hybrid_blockade_envelopment_2027"
+scenario_name: "2027 聯合封鎖與混合突擊情境"
+description: "PLA採取混合戰略,以海上封鎖結合飛彈打擊與包圍態勢。ROC處於高戒備狀態,已完成後備動員。美日於第3天提供中度支援,包含情報、電戰與反艦飛彈支援。"
+
+roc_preparation:
+  mine_density: 75
+  mine_type: "MIXED"
+  reserve_mobilized: true
+  ammo_stockpile_days: 60
+  fuel_reserve_days: 90
+  intelligence:
+    quality: 0.7
+    sources:
+      own_capability: 0.7
+      us_satellite: true
+      us_awacs: true
+
+pla_initial:
+  strategy: "HYBRID"
+  campaign_plan: "ENVELOPMENT"
+  intelligence:
+    quality: 0.8
+    sources:
+      own_capability: 0.75
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "MEDIUM"
+    intervention_day: 3
+    enabled_items:
+      - "satellite_intel"
+      - "awacs_support"
+      - "electronic_warfare"
+      - "anti_ship_missile"
+      - "cyber_defense"
+
+environment:
+  weather_initial: "CLEAR"
+  season: "AUTUMN"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.05
+  fifth_column_enabled: true
+
+extensions: {}

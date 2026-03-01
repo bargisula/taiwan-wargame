@@ -1,0 +1,448 @@
+# backend/config/combat_config.yaml
+# 戰鬥引擎配置 – 所有數值外部化
+
+# 啟用的戰鬥策略
+enabled_strategies:
+  - attrition
+  - air_to_ground
+  - air_defense
+  - precision_strike
+  - rocket_artillery
+  - amphibious_landing
+  - naval_interdiction       # 新增：海軍攔截
+
+# 啟用的修正器
+enabled_modifiers:
+  - weather
+  - terrain
+  - morale
+  - supply
+  - us_support
+
+# 海上作戰射程限制（度數，1° ≈ 111km）
+# 超出此範圍的目標不列入候選，避免地理上不合理的交戰
+naval_range_limits:
+  NAVAL:           2.5   # 反艦飛彈 雄風二/三 ≈ 278km
+  SUBMARINE:       2.0   # 魚雷巡邏作戰半徑 ≈ 222km
+  COASTAL_MISSILE: 2.5   # 陸基雄風三 ≈ 278km（固定陣地，保守值）
+  NAVAL_STRIKE:    5.0   # 鷹擊-18 ≈ 540km
+  NAVAL_SUPPORT:   2.0   # 近岸支援艦炮 ≈ 222km
+  default:         2.5
+
+# 蘭徹斯特參數（保留供參考，AttritionCombat 已改為直觀公式）
+lanchester:
+  linear_coefficient: 0.3
+  square_coefficient: 0.7
+
+# 地雷參數
+minefield:
+  trigger_base_probability: 0.003
+  beach_trigger_multiplier: 1.67
+  damage_range: [0.10, 0.25]
+  damage_range_anti_tank: [0.20, 0.40]
+  movement_penalty: 0.3
+  clear_rate_per_turn: 10
+
+# 兩棲登陸參數
+amphibious:
+  beach_defense_multiplier: 0.3
+  consolidation_turns_needed: 3
+  at_sea_vulnerability: 1.5
+  transport_capacity_per_turn: 2
+  # 後續波次參數（參考73集團軍兵力規模與現實渡海限制）
+  max_landing_waves: 2            # 最多幾波（含首波）
+  follow_on_wave_interval: 8      # 首波卸載完後，幾回合可再出發（8=4天）
+  follow_on_strength_factor: 0.60 # 後續波運力衰減（損耗+對方攔截）
+
+# 艦砲對陸支援（Naval Gunfire Support）
+naval_gunfire_support:
+  enabled: true
+  damage_per_turn: [0.015, 0.040] # 每回合對地傷害範圍
+  range_regions: 1                 # 支援同 region 的灘頭部隊
+
+# 飛彈前置打擊分配
+missile_targeting:
+  radar_suppression_ratio: 0.60   # 60% 用於壓制雷達/防空
+  ground_softening_ratio: 0.40    # 40% 用於打擊登陸區守備（僅登陸前）
+
+# 空降參數
+airborne:
+  drop_success_rate: 0.70
+  drop_scatter_damage: 0.10
+  ad_interception_bonus: 0.20
+
+# 飛彈參數
+missile:
+  ammo_per_strike: 0.20
+  sortie_rate: 1.0
+
+# 空軍參數
+air:
+  sortie_rate: 0.60
+  runway_dependency: true
+
+# ── 武器庫存預設值（按 UnitType，0.0~1.0 代表滿載）────────────────────────
+# 各單位初始化時從此讀取，oob_config 可以 override（下一版實作）
+weapon_stocks_default:
+  GROUND:
+    small_arms_ammo: 1.0
+  ARMORED:
+    small_arms_ammo: 1.0
+  ARTILLERY:
+    shell_ammo: 1.0
+  ROCKET_ARTILLERY:
+    rocket_ammo: 1.0
+  AIR:
+    air_to_air: 1.0
+    air_to_ground: 1.0
+  NAVAL:
+    anti_ship_missile: 1.0
+  SUBMARINE:
+    torpedo: 1.0
+  NAVAL_MINELAYER:
+    mines: 1.0
+  AIR_DEFENSE:
+    sam_ammo: 1.0
+  ENGINEER:
+    small_arms_ammo: 1.0
+  AMPHIBIOUS:
+    small_arms_ammo: 1.0
+  MISSILE:
+    ballistic_missile: 1.0
+  # PLA 海軍新增類型
+  NAVAL_STRIKE:
+    anti_ship_missile: 1.0
+    cruise_missile: 1.0               # 對地巡弋飛彈
+    sam_ammo: 1.0                      # 區域防空彈藥
+  CARRIER_GROUP:
+    sam_ammo: 1.0                      # 護航艦防空
+  TRANSPORT_HEAVY:
+    {}                                 # 無武器
+  TRANSPORT_RORO:
+    {}                                 # 無武器
+  NAVAL_SUPPORT:
+    anti_ship_missile: 0.8             # 054A 反艦飛彈（量較少）
+    naval_gun_ammo: 1.0                # 艦砲/岸轟彈藥
+  MINESWEEPER:
+    mine_clearing_charge: 1.0          # 掃雷具
+  COASTAL_MISSILE:
+    anti_ship_missile: 1.0             # 陸基雄風二/三
+
+# ── 每次交戰武器消耗量 ────────────────────────────────────────────────────
+weapon_consumption:
+  GROUND:
+    small_arms_ammo: 0.05
+  ARMORED:
+    small_arms_ammo: 0.05
+  ARTILLERY:
+    shell_ammo: 0.06
+  ROCKET_ARTILLERY:
+    rocket_ammo: 0.08
+  AIR:
+    air_to_ground: 0.08
+    air_to_air: 0.06
+  NAVAL:
+    anti_ship_missile: 0.25
+  SUBMARINE:
+    torpedo: 0.10
+  AIR_DEFENSE:
+    sam_ammo: 0.06
+  AMPHIBIOUS:
+    small_arms_ammo: 0.05
+  MISSILE:
+    ballistic_missile: 0.20
+  # PLA 海軍消耗
+  NAVAL_STRIKE:
+    anti_ship_missile: 0.15
+    cruise_missile: 0.12
+    sam_ammo: 0.06
+  CARRIER_GROUP:
+    sam_ammo: 0.04
+  NAVAL_SUPPORT:
+    anti_ship_missile: 0.15
+    naval_gun_ammo: 0.08
+  MINESWEEPER:
+    mine_clearing_charge: 0.10
+  COASTAL_MISSILE:
+    anti_ship_missile: 0.08            # 每波消耗（引擎讀 max_salvos 時會覆蓋此值）
+
+# ── max_salvos 說明 ──────────────────────────────────────────────────────────
+# OOB 單位若有 max_salvos 欄位，引擎計算消耗率 = 1/max_salvos[weapon]
+# 若無 max_salvos，則回退使用上方 weapon_consumption 的固定值
+# 無武器限制的（如艦砲 naval_gun_ammo: 999）視為無限
+
+# 各兵種彈藥消耗率（舊欄位保留，供 _consume_ammo 向後相容）
+ammo_consumption:
+  GROUND: 0.03
+  ARMORED: 0.04
+  ARTILLERY: 0.05
+  ROCKET_ARTILLERY: 0.08
+  AIR: 0.04
+  NAVAL: 0.03
+  AIR_DEFENSE: 0.03
+  ENGINEER: 0.01
+  AMPHIBIOUS: 0.03
+  MISSILE: 0.20
+
+# 被動彈藥消耗（每回合不論是否參戰）
+passive_ammo_drain: 0.002
+
+# 模擬參數
+simulation:
+  max_turns: 60
+  turns_per_day: 2
+
+# ── 各策略傷害係數（所有魔法數字外部化）────────────────────────────────────
+strategy_params:
+  attrition:
+    attacker_damage_coeff: 0.12       # 攻方對守方傷害基礎係數
+    defender_damage_coeff: 0.08       # 守方還擊傷害基礎係數
+    max_attacker_damage: 0.30         # 守方單次最大傷害 cap
+    max_defender_damage: 0.40         # 攻方對守方單次最大傷害 cap
+  air_to_ground:
+    base_coeff: 0.25                  # 空對地基礎傷害係數
+    ad_suppression_factor: 0.6        # 防空壓制對打擊效果的衰減
+    max_damage: 0.35                  # 單次最大傷害
+    counter_risk_base: 0.05           # 地面反擊風險基礎值
+  air_defense:
+    p_detect_base: 0.6               # 偵測機率基礎值
+    p_detect_strength_bonus: 0.3     # effective_strength 對偵測的加成
+    p_lock_base: 0.5                 # 鎖定機率基礎值
+    p_lock_firepower_bonus: 0.35     # firepower 對鎖定的加成
+    p_hit_mult: 1.2                  # hit_rate 的倍率
+    damage_per_hit_min: 0.15         # 每次命中最小傷害
+    damage_per_hit_max: 0.30         # 每次命中最大傷害
+    max_total_damage: 0.6            # 單回合最大傷害 cap
+    ammo_per_attempt: 0.06           # 每次攔截彈藥消耗
+  precision_strike:
+    damage_per_missile_min: 0.08     # 每枚飛彈命中最小傷害
+    damage_per_missile_max: 0.15     # 每枚飛彈命中最大傷害
+    max_facility_damage: 0.8         # 設施最大傷害 cap
+    personnel_damage_ratio: 0.1      # 人員傷害 = 設施傷害 × ratio
+  rocket_artillery:
+    base_coeff: 0.20                 # 火箭炮基礎傷害係數
+    max_damage: 0.35                 # 單次最大傷害
+    counter_battery_base: 0.1        # 反砲兵風險
+    counter_battery_damage_min: 0.05
+    counter_battery_damage_max: 0.15
+    morale_shock_ratio: 0.5          # 士氣衝擊 = 傷害 × ratio
+    fortification_reduction: 0.4     # 工事減傷比例
+  amphibious:
+    at_sea_anti_ship_threat: 0.3     # 渡海反艦威脅
+    at_sea_submarine_threat: 0.2     # 渡海潛艦威脅
+    at_sea_anti_ship_damage: [0.10, 0.25]
+    at_sea_submarine_damage: [0.15, 0.30]
+    at_sea_max_damage: 0.5
+    beach_defense_mult: 0.3          # 灘頭防禦力倍率
+    beach_mine_trigger_coeff: 0.005  # 地雷觸發機率 = mine_density × coeff
+    beach_mine_damage: [0.10, 0.25]
+    beach_defender_fire_coeff: 0.3   # 守方射擊係數
+    beach_attacker_fire_coeff: 0.15  # 攻方反擊係數
+    beach_max_attacker_damage: 0.5
+    beach_max_defender_damage: 0.15
+    consolidation_recovery_rate: 0.15  # 每回合恢復係數
+    consolidation_fire_coeff: 0.2    # 鞏固期雙方射擊係數
+    consolidation_max_attacker_damage: 0.3
+    consolidation_max_defender_damage: 0.25
+    consolidation_turns_needed: 3    # 鞏固回合數
+  naval:
+    missile_base_coeff: 0.20         # 反艦飛彈基礎傷害
+    missile_beach_phase_mod: 0.6     # 灘頭目標較難瞄準
+    missile_max_damage: 0.20
+    missile_depletion: 0.15          # 每次消耗
+    torpedo_base_coeff: 0.25         # 魚雷基礎傷害
+    torpedo_max_damage: 0.40
+    torpedo_depletion: 0.10
+
+# ── 兵種對戰加成矩陣 ──────────────────────────────────────────────────────
+# 格式：ATTACKER_vs_DEFENDER: multiplier
+# 沒列出的組合 = 1.0（無加成）
+matchup_matrix:
+  ARMORED_vs_GROUND: 1.3
+  ARMORED_vs_AMPHIBIOUS: 1.5
+  ARMORED_vs_ENGINEER: 1.4
+  AIR_DEFENSE_vs_AIR: 2.0
+  GROUND_vs_ARMORED: 0.7
+  NAVAL_vs_AMPHIBIOUS: 1.8
+  SUBMARINE_vs_AMPHIBIOUS: 2.0
+  ARTILLERY_vs_GROUND: 1.2
+  ARTILLERY_vs_ARMORED: 0.9
+  ARTILLERY_vs_ENGINEER: 1.3
+  ROCKET_ARTILLERY_vs_GROUND: 1.3
+  ROCKET_ARTILLERY_vs_ARMORED: 1.0
+  AIR_vs_GROUND: 1.4
+  AIR_vs_ARMORED: 1.1
+  AIR_vs_NAVAL: 1.3
+  MISSILE_vs_AIR_DEFENSE: 1.5
+  MISSILE_vs_NAVAL: 1.2
+  # PLA 海軍對戰加成
+  NAVAL_STRIKE_vs_NAVAL: 1.1            # PLA 打擊群 vs ROC 水面艦（055 略優）
+  NAVAL_STRIKE_vs_SUBMARINE: 0.7        # 水面艦反潛較弱
+  NAVAL_STRIKE_vs_TRANSPORT_HEAVY: 0.5  # 不會打自己運輸，但被攻擊時的參考
+  NAVAL_SUPPORT_vs_GROUND: 1.2          # 岸轟對地面部隊有效
+  NAVAL_SUPPORT_vs_AMPHIBIOUS: 1.0      # 岸轟支援
+  SUBMARINE_vs_NAVAL: 1.3               # 潛艦打水面艦優勢（已有 ROC 的，PLA 也適用）
+  SUBMARINE_vs_TRANSPORT_HEAVY: 2.0     # 潛艦打運輸船極有效
+  SUBMARINE_vs_TRANSPORT_RORO: 2.5      # 潛艦打民船更致命
+  SUBMARINE_vs_CARRIER_GROUP: 1.5       # 潛艦打航母群（穿過護航有高傷害）
+  NAVAL_vs_NAVAL_STRIKE: 1.0            # ROC 艦隊 vs PLA 打擊群（對等）
+  NAVAL_vs_TRANSPORT_HEAVY: 1.8         # ROC 打 PLA 運輸船很有效
+  NAVAL_vs_TRANSPORT_RORO: 2.2          # ROC 打民船更容易
+  NAVAL_vs_CARRIER_GROUP: 0.8           # ROC 打航母群（護航艦防禦高）
+  NAVAL_vs_NAVAL_SUPPORT: 1.3           # ROC 打 PLA 小型艦有優勢
+  AIR_vs_CARRIER_GROUP: 1.0             # 空軍打航母（護航防空會攔截）
+  AIR_vs_TRANSPORT_HEAVY: 1.6           # 空軍打運輸船有效
+  AIR_vs_TRANSPORT_RORO: 2.0            # 空軍打民船極有效
+  AIR_vs_NAVAL_STRIKE: 0.9              # 空軍打打擊群（有區域防空）
+  MISSILE_vs_CARRIER_GROUP: 1.3         # 反艦彈道飛彈打航母
+  MISSILE_vs_NAVAL_STRIKE: 1.1          # 飛彈打打擊群
+  # ROC 岸置反艦飛彈
+  COASTAL_MISSILE_vs_NAVAL_STRIKE: 1.0  # 陸基雄風打 PLA 打擊群
+  COASTAL_MISSILE_vs_TRANSPORT_HEAVY: 1.8  # 陸基雄風打運輸船極有效
+  COASTAL_MISSILE_vs_TRANSPORT_RORO: 2.2   # 陸基雄風打民船更致命
+  COASTAL_MISSILE_vs_CARRIER_GROUP: 0.7    # 打航母群（護航艦防禦）
+  COASTAL_MISSILE_vs_NAVAL_SUPPORT: 1.3    # 打 PLA 小型艦
+
+# ── 颱風動態路徑效果 ─────────────────────────────────────────────────────
+# 效果計算：intensity_factor = max(0, 1 - distance/radius)
+# 當 typhoon_path.enabled=True 時，以下係數取代靜態 weather_modifiers.TYPHOON
+typhoon_path:
+  # 台灣各區域中心座標 (lat, lon)
+  region_centers:
+    NORTH:    [25.1, 121.5]   # 台北盆地
+    SOUTH:    [22.7, 120.3]   # 高雄
+    EAST:     [23.8, 121.6]   # 花蓮
+    CENTRAL:  [24.1, 120.7]   # 台中
+    ISLANDS:  [23.6, 119.6]   # 澎湖/外島
+  # 效果係數（intensity_factor 從 0 到 1）
+  effects:
+    hit_rate_mult_min: 0.30         # intensity_factor=1 時 = 1 - 0.70
+    hit_rate_coeff: 0.70            # hit_rate_mult = 1.0 - 0.70 × factor
+    air_sortie_coeff: 1.00          # air_sortie_mult = 1.0 - 1.00 × factor（可至0）
+    naval_effectiveness_coeff: 0.80 # naval = 1.0 - 0.80 × factor
+    movement_coeff: 0.85            # movement = 1.0 - 0.85 × factor（地面部隊）
+    landing_difficulty_coeff: 2.0   # landing = 1.0 + 2.0 × factor²（非線性）
+  # 直升機/特種部隊限制
+  helicopter_min_intensity_factor: 0.40  # intensity_factor > 此值時直升機停飛
+
+# ── 斬首作戰引擎參數 ─────────────────────────────────────────────────────
+decapitation:
+  # 第一階段：EW 電子壓制 (T1-2)
+  phase1:
+    base_success_prob: 0.60         # EW基礎成功率
+    roc_intel_penalty_coeff: 0.30   # P = base - roc_intel × coeff
+    ad_hit_rate_suppressed: 0.30    # EW成功後ROC防空命中率降至30%
+    suppression_duration_turns: [6, 10]  # EW效果持續回合（隨機）
+
+  # 第二階段：精確政治打擊 (T2-6)
+  phase2:
+    disruption_per_strike_min: 0.08   # 每次打擊最小指揮瓦解分數
+    disruption_per_strike_max: 0.18
+    strong_leadership_backup_prob: 0.70  # STRONG ROC領導啟動備用指揮的機率
+    strike_failure_prob: 0.20           # 情蒐不足時每次打擊失敗機率
+
+  # 第三階段：特種部隊插入 (T3-8)
+  phase3:
+    sf_insertion_prob_per_turn: 0.25    # 每回合成功插入機率
+    reserve_intercept_prob: 0.40        # ROC reserve_mobilized=True 時的攔截機率
+    foothold_required_turns: 2          # 插入後需N回合建立據點
+    disruption_threshold: 0.75          # 觸發POLITICAL_COLLAPSE的累積分數
+    helicopter_blocked_by_typhoon: true # 颱風時直升機停飛影響SF插入
+
+# ── 封鎖能源系統 ──────────────────────────────────────────────────────────
+blockade_energy:
+  # 封鎖效能公式：effectiveness = PLA_naval_control - ROC_naval_contestation
+  control_per_naval_unit: 0.15       # 每個PLA海軍單位貢獻的控制度
+  contestation_per_roc_naval: 0.12   # 每個ROC海軍單位的抗衡度
+  max_effectiveness: 1.0
+  min_effectiveness: 0.0
+  # 能源消耗：每回合消耗 = effectiveness × drain_rate
+  base_drain_rate: 1.0               # 完全封鎖每回合消耗1天儲備
+  # 能源閾值效果
+  thresholds:
+    warning: 20      # >20天：正常
+    critical: 10     # 10-20天：士氣 -0.005/回合
+    severe: 5        # 5-10天：士氣 -0.015/回合，hit_rate ×0.90
+    collapse: 0      # <5天：士氣 -0.030/回合，工業崩潰
+  morale_drain:
+    warning: 0.0
+    critical: 0.005
+    severe: 0.015
+    collapse: 0.030
+  hit_rate_penalty_severe: 0.90      # 嚴重缺能時命中率乘數
+  # 美國介入解封鎖效果
+  us_relief_factor:
+    NONE: 0.0
+    SYMBOLIC: 0.10
+    LIGHT: 0.30
+    MEDIUM: 0.50
+    HEAVY: 0.80
+    DIRECT: 0.80
+
+# ── 核武選項 ────────────────────────────────────────────────────────────
+nuclear:
+  # 觸發條件（雙路徑，任一滿足即可）
+  trigger:
+    # 主路徑：灘頭被反推（PLA島上兵力從峰值明顯下滑）
+    pla_island_strength_abs: 1.4   # PLA島上ESTABLISHED兵力絕對值 < 1.4（不足2個強旅）
+    pla_island_ratio: 0.82         # 且 island / 歷史峰值 < 82%（明顯被反推）
+    # 備用路徑：海上大損失（全體兵力損失超過45%）
+    pla_total_strength_ratio: 0.55         # PLA全體兵力剩餘 < 55%
+    us_support_required: [HEAVY, DIRECT]   # 需要美方大規模介入
+    trigger_probability: 0.04             # 條件達成時觸發機率/回合（低機率累積）
+  # 打擊效果
+  strike:
+    target: CARRIER_GROUP
+    hit_probability: 0.40               # P(命中航母)
+    hit_carrier_hp: 0.0                 # 命中時航母HP→0
+    miss_carrier_damage: [0.20, 0.40]   # 未命中時艦隊損傷範圍
+    roc_hit_rate_boost_on_miss: 0.20    # 未命中後ROC士氣效果
+  # 政治後果
+  consequences:
+    sanctions_upgrade_to: SEVERE        # 觸發後國際制裁升SEVERE
+    event_hit: NUCLEAR_STRIKE_HIT
+    event_miss: NUCLEAR_STRIKE_MISS
+    outcome_if_no_carrier: NUCLEAR_COERCION  # 無航母目標時的結果
+
+# ── 天氣修正 ──────────────────────────────────────────────────────────────
+weather_modifiers:
+  CLEAR:
+    hit_rate_mult: 1.0
+    movement_mult: 1.0
+    air_sortie_mult: 1.0
+    naval_effectiveness: 1.0
+    landing_difficulty: 1.0
+  RAIN:
+    hit_rate_mult: 0.85
+    movement_mult: 0.8
+    air_sortie_mult: 0.6
+    naval_effectiveness: 0.9
+    landing_difficulty: 1.2
+  STORM:
+    hit_rate_mult: 0.6
+    movement_mult: 0.5
+    air_sortie_mult: 0.2
+    naval_effectiveness: 0.5
+    landing_difficulty: 1.8
+  TYPHOON:
+    hit_rate_mult: 0.3
+    movement_mult: 0.2
+    air_sortie_mult: 0.0
+    naval_effectiveness: 0.2
+    landing_difficulty: 3.0
+
+# ── 補給/後勤系統 ─────────────────────────────────────────────────────────
+supply:
+  # ROC 補給：透過港口與機場
+  roc_base_resupply_rate: 0.010   # 每回合每部隊補給量（港口+機場全功能）
+  roc_port_weight: 0.60           # 港口貢獻比（基隆+高雄平均HP × 0.6）
+  roc_airfield_weight: 0.40       # 機場貢獻比（清泉崗HP × 0.4）
+  roc_resupply_cap: 0.90          # ROC 補給上限（不補至滿，維持消耗彈藥感）
+
+  # PLA 補給：透過運輸艦（AT_SEA 或 CONSOLIDATING）
+  pla_base_resupply_rate: 0.008   # 每回合每部隊補給量（運輸艦全數可用）
+  pla_resupply_cap: 0.85          # PLA 補給上限（補給線更長，上限略低）
+
+  # 共同規則
+  combat_unit_resupply: false     # 本回合參戰部隊不補給
+  min_ammo_to_resupply: 0.0       # ammo 低於此值才補給（0 = 永遠補給直到上限）

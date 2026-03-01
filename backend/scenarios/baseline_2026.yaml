@@ -1,0 +1,45 @@
+# scenarios/baseline_2026.yaml
+# 2026年基準情境 - 中度準備，無美日介入
+
+scenario_id: "baseline_2026"
+scenario_name: "2026年基準情境"
+description: "中度準備狀態，無外部介入，測試台灣獨立防禦能力"
+
+roc_preparation:
+  mine_density: 40
+  mine_type: "MIXED"
+  reserve_mobilized: false
+  ammo_stockpile_days: 30
+  fuel_reserve_days: 60
+  intelligence:
+    quality: 0.5
+    sources:
+      own_capability: 0.5
+      us_satellite: false
+      us_awacs: false
+
+pla_initial:
+  strategy: "AMPHIBIOUS_ASSAULT"
+  campaign_plan: "DIRECT_NORTH"
+  intelligence:
+    quality: 0.6
+    sources:
+      own_capability: 0.6
+      cyber_warfare: false
+
+third_party:
+  us_japan_support:
+    level: "NONE"
+    intervention_day: null
+    enabled_items: []
+
+environment:
+  weather_initial: "CLEAR"
+  season: "SPRING"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.15
+  fifth_column_enabled: false
+
+extensions: {}

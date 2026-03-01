@@ -1,0 +1,47 @@
+# scenarios/most_likely.yaml
+# 最可能情境 - 中度準備，美日初期觀望後輕度介入
+
+scenario_id: "most_likely"
+scenario_name: "最可能情境"
+description: "中度準備狀態，美日初期觀望3天後提供輕度支援，PLA正面突擊北部"
+
+roc_preparation:
+  mine_density: 50
+  mine_type: "MIXED"
+  reserve_mobilized: false
+  ammo_stockpile_days: 30
+  fuel_reserve_days: 60
+  intelligence:
+    quality: 0.55
+    sources:
+      own_capability: 0.5
+      us_satellite: false
+      us_awacs: false
+
+pla_initial:
+  strategy: "AMPHIBIOUS_ASSAULT"
+  campaign_plan: "DIRECT_NORTH"
+  intelligence:
+    quality: 0.65
+    sources:
+      own_capability: 0.65
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "LIGHT"
+    intervention_day: 3
+    enabled_items:
+      - satellite_intel
+      - logistics_support
+
+environment:
+  weather_initial: "CLEAR"
+  season: "SPRING"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.15
+  fifth_column_enabled: false
+
+extensions: {}

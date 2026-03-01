@@ -1,0 +1,47 @@
+# 建議檔名：sc_2028_02_direct.yaml
+
+"scenario_id": "sc_2028_02_direct"
+"scenario_name": "2028 火力癱瘓與區域拒止作戰 (聯合軍事介入)"
+"description": "先以飛彈火力癱瘓防空與指管節點，隨後登陸；同時建立 A2/AD 拒止環境。 當前處於美日直接派遣兵力參戰，實施反封鎖護航與聯合反登陸作戰。"
+"roc_preparation":
+  "mine_density": 40
+  "mine_type": "MIXED"
+  "reserve_mobilized": false
+  "ammo_stockpile_days": 30
+  "fuel_reserve_days": 60
+  "intelligence":
+    "quality": 0.8
+    "sources":
+      "own_capability": 0.5
+      "us_satellite": true
+      "us_awacs": true
+"pla_initial":
+  "strategy": "MISSILE_STRIKE"
+  "campaign_plan": "PINCER"
+  "intelligence":
+    "quality": 0.6
+    "sources":
+      "own_capability": 0.6
+      "cyber_warfare": false
+"third_party":
+  "us_japan_support":
+    "level": "DIRECT"
+    "intervention_day": 14
+    "enabled_items":
+    - "satellite_intel"
+    - "awacs_support"
+    - "electronic_warfare"
+    - "jsow_munitions"
+    - "logistics_support"
+    - "space_comms_resilience"
+    - "submarine_patrol"
+    - "anti_ship_missile"
+    - "air_defense_upgrade"
+"environment":
+  "weather_initial": "CLEAR"
+  "season": "SPRING"
+"events":
+  "random_events_enabled": true
+  "typhoon_probability": 0.15
+  "fifth_column_enabled": false
+"extensions": {}

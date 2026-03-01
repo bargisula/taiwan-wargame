@@ -1,0 +1,49 @@
+# scenarios/us_indirect_medium.yaml
+# 美國中度間接支援 - 情報+補給+電戰，不直接參戰
+
+scenario_id: "us_indirect_medium"
+scenario_name: "美國中度間接支援"
+description: "台灣中度準備，美國提供情報、補給、電子戰支援但不直接參戰"
+
+roc_preparation:
+  mine_density: 55
+  mine_type: "MIXED"
+  reserve_mobilized: true
+  ammo_stockpile_days: 45
+  fuel_reserve_days: 75
+  intelligence:
+    quality: 0.7
+    sources:
+      own_capability: 0.55
+      us_satellite: true
+      us_awacs: false
+
+pla_initial:
+  strategy: "AMPHIBIOUS_ASSAULT"
+  campaign_plan: "DIRECT_NORTH"
+  intelligence:
+    quality: 0.65
+    sources:
+      own_capability: 0.65
+      cyber_warfare: true
+
+third_party:
+  us_japan_support:
+    level: "MEDIUM"
+    intervention_day: 2
+    enabled_items:
+      - satellite_intel
+      - logistics_support
+      - electronic_warfare
+      - cyber_defense
+
+environment:
+  weather_initial: "CLEAR"
+  season: "SPRING"
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.15
+  fifth_column_enabled: false
+
+extensions: {}

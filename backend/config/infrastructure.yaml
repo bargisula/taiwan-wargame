@@ -1,0 +1,856 @@
+# infrastructure.yaml
+# 台灣關鍵基礎設施清單 v2.2 (補完 82 個設施的損壞效果)
+version: "2.2"
+
+# ── 設施修復速率（每回合恢復百分比，0-100）──────────────────────────────────
+# 引擎每回合對受損設施執行：hp = min(100, hp + repair_rate_per_turn[sub_category])
+# 需持續打擊才能維持設施損毀效果
+repair_rate_by_category:
+  COMMAND_CENTER: 2       # 指揮所最難修，每回合+2%
+  RADAR: 4                # 雷達精密，+4%
+  AIRFIELD: 10            # 跑道可臨時搶修，+10%
+  POWER_PLANT_GAS: 5      # 氣電廠，+5%
+  POWER_PLANT_THERMAL: 5  # 火力電廠，+5%
+  POWER_PLANT_NUCLEAR: 3  # 核電廠修復最慢，+3%
+  POWER_GRID: 8           # 電網較易修，+8%
+  PORT: 6                 # 港口中等，+6%
+  FUEL_DEPOT: 7           # 油庫，+7%
+  TELECOM: 5              # 通訊，+5%
+  WATER: 8                # 水利，+8%
+
+facilities:
+  # --- 軍事核心 (COMMAND & RADAR) ---
+  MIL_HENGSHAN_HQ:
+    name: "衡山指揮所"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 25.0850
+    lng: 121.5450
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 95
+    hardness: 95
+    repair_difficulty: 95
+    effects_when_destroyed: { command_efficiency: -60, morale: -10 }
+  MIL_LONGTAN_HQ:
+    name: "陸軍司令部大漢營區"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 24.8550
+    lng: 121.2350
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 60
+    effects_when_destroyed: { command_efficiency: -15, ground_coordination: -10 }
+  MIL_DALI_HQ:
+    name: "陸軍十軍團指揮部"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 24.1150
+    lng: 120.7050
+    sub_region: "CENTRAL_TAICHUNG_URBAN"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 60
+    effects_when_destroyed: { command_efficiency: -10, central_defense: -15 }
+  MIL_HU_KOU_CAMP:
+    name: "湖口裝甲兵基地"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 24.8750
+    lng: 121.0550
+    sub_region: "CENTRAL_HSINCHU_URBAN"
+    strategic_value: 85
+    hardness: 50
+    repair_difficulty: 70
+    effects_when_destroyed: { armored_readiness: -30, north_defense: -10 }
+  MIL_LESHAN_RADAR:
+    name: "樂山長程預警雷達"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 24.4980
+    lng: 121.1180
+    sub_region: "MOUNTAIN_CENTRAL"
+    strategic_value: 100
+    hardness: 60
+    repair_difficulty: 95
+    effects_when_destroyed: { missile_defense: -50, air_warning: -40, command_efficiency: -5 }
+  MIL_SAN_ZHI_RADAR:
+    name: "三芝雷達站"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 25.2650
+    lng: 121.5050
+    sub_region: "BEACH_JINSHAN"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { air_warning: -15, north_coast_surveillance: -20 }
+  MIL_CHIMEI_RADAR:
+    name: "七美預警雷達站"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 23.1950
+    lng: 119.4250
+    sub_region: "ISLAND_PENGHU"
+    strategic_value: 85
+    hardness: 30
+    repair_difficulty: 80
+    effects_when_destroyed: { sea_warning: -25, strait_surveillance: -20 }
+
+  # --- 空軍基地 (AIR_BASE) ---
+  MIL_SONGSHAN_AB:
+    name: "空軍松山基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 25.0697
+    lng: 121.5521
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 70
+    hardness: 30
+    repair_difficulty: 50
+    effects_when_destroyed: { air_logistics: -15, air_superiority: -5 }
+  MIL_HSINCHU_AB:
+    name: "空軍新竹基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 24.8186
+    lng: 120.9400
+    sub_region: "BEACH_HSINCHU"
+    strategic_value: 90
+    hardness: 45
+    repair_difficulty: 60
+    effects_when_destroyed: { air_superiority: -15, interception_capability: -20 }
+  MIL_CCK_AB:
+    name: "空軍清泉崗基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 24.2650
+    lng: 120.6200
+    sub_region: "CENTRAL_TAICHUNG_URBAN"
+    strategic_value: 95
+    hardness: 50
+    repair_difficulty: 65
+    effects_when_destroyed: { air_superiority: -20, strike_capability: -15 }
+  MIL_CHIAYI_AB:
+    name: "空軍嘉義基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 23.4619
+    lng: 120.3951
+    sub_region: "SOUTH_CHIAYI_PLAIN"
+    strategic_value: 85
+    hardness: 45
+    repair_difficulty: 60
+    effects_when_destroyed: { air_superiority: -12, strike_capability: -10 }
+  MIL_TAINAN_AB:
+    name: "空軍台南基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 22.9500
+    lng: 120.2050
+    sub_region: "BEACH_TAINAN"
+    strategic_value: 85
+    hardness: 45
+    repair_difficulty: 60
+    effects_when_destroyed: { air_superiority: -10, south_air_defense: -15 }
+  MIL_PINGTUNG_AB:
+    name: "空軍屏東基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 22.6980
+    lng: 120.4850
+    sub_region: "SOUTH_PINGTUNG_PLAIN"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 55
+    effects_when_destroyed: { air_transport: -25, maritime_patrol: -15 }
+  MIL_CHIASHAN_AB:
+    name: "花蓮佳山基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 24.0200
+    lng: 121.6200
+    sub_region: "EAST_HUALIEN_URBAN"
+    strategic_value: 98
+    hardness: 95
+    repair_difficulty: 90
+    effects_when_destroyed: { aircraft_storage: -60,戰力保存: -50 }
+  MIL_CHIH_HANG_AB:
+    name: "台東志航基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 22.7930
+    lng: 121.1820
+    sub_region: "EAST_TAITUNG_PLAIN"
+    strategic_value: 85
+    hardness: 85
+    repair_difficulty: 80
+    effects_when_destroyed: { air_superiority: -10, east_defense: -20 }
+  MIL_MAGONG_AB:
+    name: "馬公空軍基地"
+    category: "MILITARY"
+    sub_category: "AIR_BASE"
+    lat: 23.5650
+    lng: 119.6350
+    sub_region: "ISLAND_PENGHU"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 60
+    effects_when_destroyed: { strait_air_control: -25, air_warning: -10 }
+
+  # --- 海軍基地 (NAVAL_BASE) ---
+  MIL_ZUOYING_NB:
+    name: "左營海軍基地"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 22.6938
+    lng: 120.2800
+    sub_region: "BEACH_KAOHSIUNG_ZUOYING"
+    strategic_value: 95
+    hardness: 40
+    repair_difficulty: 75
+    effects_when_destroyed: { sea_control: -30, naval_repair: -40 }
+  MIL_KEELUNG_NB:
+    name: "基隆海軍基地"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 25.1350
+    lng: 121.7450
+    sub_region: "NORTH_KEELUNG"
+    strategic_value: 80
+    hardness: 35
+    repair_difficulty: 65
+    effects_when_destroyed: { north_sea_control: -20, logistics: -10 }
+  MIL_SUAO_NB:
+    name: "蘇澳海軍基地"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 24.5950
+    lng: 121.8650
+    sub_region: "EAST_YILAN_PLAIN"
+    strategic_value: 85
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { east_sea_control: -25, pacific_patrol: -20 }
+  MIL_MAGONG_NB:
+    name: "馬公海軍基地"
+    category: "MILITARY"
+    sub_category: "NAVAL_BASE"
+    lat: 23.5600
+    lng: 119.5600
+    sub_region: "ISLAND_PENGHU"
+    strategic_value: 85
+    hardness: 35
+    repair_difficulty: 65
+    effects_when_destroyed: { strait_sea_control: -30, fleet_resupply: -20 }
+
+  # --- 發電廠 (ENERGY) ---
+  ENG_DATAN_POWER:
+    name: "大潭燃氣發電廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_GAS"
+    lat: 25.0298
+    lng: 121.0501
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 95
+    hardness: 25
+    repair_difficulty: 75
+    effects_when_destroyed: { power_grid: -20, industry_impact: -15 }
+  ENG_TAICHUNG_POWER:
+    name: "台中火力發電廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_THERMAL"
+    lat: 24.2135
+    lng: 120.4862
+    sub_region: "BEACH_TAICHUNG"
+    strategic_value: 90
+    hardness: 30
+    repair_difficulty: 70
+    effects_when_destroyed: { power_grid: -15, central_power: -30 }
+  ENG_MAANSHAN_NUC:
+    name: "核三廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_NUCLEAR"
+    lat: 21.9580
+    lng: 120.7510
+    sub_region: "BEACH_HENGCHUN"
+    strategic_value: 80
+    hardness: 80
+    repair_difficulty: 100
+    effects_when_destroyed: { power_grid: -8, south_power: -20 }
+  ENG_XINGDA_POWER:
+    name: "興達發電廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_THERMAL"
+    lat: 22.8550
+    lng: 120.1900
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 85
+    hardness: 25
+    repair_difficulty: 70
+    effects_when_destroyed: { power_grid: -10, south_industry: -20 }
+  ENG_LINKOU_POWER:
+    name: "林口發電廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_THERMAL"
+    lat: 25.1200
+    lng: 121.2950
+    sub_region: "NORTH_LINKOU_PLATEAU"
+    strategic_value: 85
+    hardness: 30
+    repair_difficulty: 70
+    effects_when_destroyed: { power_grid: -8, north_power: -15 }
+  ENG_TALIN_POWER:
+    name: "大林發電廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_THERMAL"
+    lat: 22.5350
+    lng: 120.3350
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 80
+    hardness: 30
+    repair_difficulty: 70
+    effects_when_destroyed: { power_grid: -5, port_power: -20 }
+  ENG_TUNPI_GAS:
+    name: "通霄燃氣發電廠"
+    category: "ENERGY"
+    sub_category: "POWER_PLANT_GAS"
+    lat: 24.4850
+    lng: 120.6700
+    sub_region: "CENTRAL_MIAOLI_HILLS"
+    strategic_value: 80
+    hardness: 25
+    repair_difficulty: 70
+    effects_when_destroyed: { power_grid: -6, regional_impact: -10 }
+
+  # --- 天然氣與油料 (LNG/REF) ---
+  ENG_YUNGAN_LNG:
+    name: "永安天然氣接收站"
+    category: "ENERGY"
+    sub_category: "LNG_TERMINAL"
+    lat: 22.8250
+    lng: 120.1980
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 92
+    hardness: 20
+    repair_difficulty: 85
+    effects_when_destroyed: { gas_supply: -40, generation_capacity: -20 }
+  ENG_TAICHUNG_LNG:
+    name: "台中天然氣接收站"
+    category: "ENERGY"
+    sub_category: "LNG_TERMINAL"
+    lat: 24.2550
+    lng: 120.4950
+    sub_region: "BEACH_TAICHUNG"
+    strategic_value: 88
+    hardness: 20
+    repair_difficulty: 85
+    effects_when_destroyed: { gas_supply: -30, central_generation: -15 }
+  ENG_TAOYUAN_REF:
+    name: "桃園煉油廠"
+    category: "ENERGY"
+    sub_category: "REFINERY"
+    lat: 25.0160
+    lng: 121.3250
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 75
+    hardness: 15
+    repair_difficulty: 80
+    effects_when_destroyed: { fuel_supply: -25, military_mobility: -10 }
+  ENG_DALIN_REF:
+    name: "大林煉油廠"
+    category: "ENERGY"
+    sub_category: "REFINERY"
+    lat: 22.5450
+    lng: 120.3450
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 75
+    hardness: 15
+    repair_difficulty: 80
+    effects_when_destroyed: { fuel_supply: -20, south_logistics: -15 }
+  ENG_HAIHU_FUEL:
+    name: "海湖戰備油庫"
+    category: "ENERGY"
+    sub_category: "FUEL_DEPOT"
+    lat: 25.1180
+    lng: 121.2500
+    sub_region: "BEACH_ZHUWEI"
+    strategic_value: 70
+    hardness: 20
+    repair_difficulty: 60
+    effects_when_destroyed: { armored_fuel: -30, north_mobility: -15 }
+
+  # --- 變電所 (SUBSTATION) ---
+  ENG_LONGTAN_SUB:
+    name: "龍潭超高壓變電所"
+    category: "ENERGY"
+    sub_category: "SUBSTATION"
+    lat: 24.8460
+    lng: 121.2050
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 90
+    hardness: 25
+    repair_difficulty: 80
+    effects_when_destroyed: { grid_stability: -25, north_power_dist: -40 }
+  ENG_CHUNGLIAO_SUB:
+    name: "中寮超高壓變電所"
+    category: "ENERGY"
+    sub_category: "SUBSTATION"
+    lat: 23.8850
+    lng: 120.7850
+    sub_region: "CENTRAL_TAICHUNG_URBAN"
+    strategic_value: 90
+    hardness: 25
+    repair_difficulty: 80
+    effects_when_destroyed: { power_flow_strait: -50, central_power_dist: -30 }
+  ENG_NANKO_SUB:
+    name: "南科超高壓變電所"
+    category: "ENERGY"
+    sub_category: "SUBSTATION"
+    lat: 23.1150
+    lng: 120.2950
+    sub_region: "SOUTH_TAINAN_URBAN"
+    strategic_value: 85
+    hardness: 25
+    repair_difficulty: 80
+    effects_when_destroyed: { south_industry_power: -45, south_power_dist: -20 }
+  ENG_XIKOU_SUB:
+    name: "汐止超高壓變電所"
+    category: "ENERGY"
+    sub_category: "SUBSTATION"
+    lat: 25.0650
+    lng: 121.6550
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 85
+    hardness: 25
+    repair_difficulty: 80
+    effects_when_destroyed: { taipei_power_dist: -40, rail_power: -20 }
+
+  # --- 交通樞紐 (PORT/AIRPORT/BRIDGE) ---
+  TRA_TAOYUAN_AIRPORT:
+    name: "桃園國際機場"
+    category: "TRANSPORT"
+    sub_category: "AIRPORT"
+    lat: 25.0797
+    lng: 121.2342
+    sub_region: "BEACH_TAOYUAN"
+    strategic_value: 85
+    hardness: 30
+    repair_difficulty: 50
+    effects_when_destroyed: { air_logistics: -30, international_access: -50 }
+  TRA_KAOHSIUNG_AIRPORT:
+    name: "高雄小港機場"
+    category: "TRANSPORT"
+    sub_category: "AIRPORT"
+    lat: 22.5770
+    lng: 120.3500
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 80
+    hardness: 30
+    repair_difficulty: 50
+    effects_when_destroyed: { south_air_logistics: -20, medevac_capability: -15 }
+  TRA_KAOHSIUNG_PORT:
+    name: "高雄港區"
+    category: "TRANSPORT"
+    sub_category: "PORT"
+    lat: 22.6186
+    lng: 120.2930
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 90
+    hardness: 40
+    repair_difficulty: 75
+    effects_when_destroyed: { sea_logistics: -50, fuel_import: -30 }
+  TRA_TAICHUNG_PORT:
+    name: "台中港區"
+    category: "TRANSPORT"
+    sub_category: "PORT"
+    lat: 24.2650
+    lng: 120.5150
+    sub_region: "BEACH_TAICHUNG"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { central_sea_logistics: -30, coal_import: -25 }
+  TRA_TAIPEI_PORT:
+    name: "台北港區"
+    category: "TRANSPORT"
+    sub_category: "PORT"
+    lat: 25.1530
+    lng: 121.3850
+    sub_region: "BEACH_BALI_TAMSUI"
+    strategic_value: 85
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { north_sea_logistics: -25, vehicle_import: -20 }
+  TRA_KEELUNG_PORT:
+    name: "基隆港區"
+    category: "TRANSPORT"
+    sub_category: "PORT"
+    lat: 25.1320
+    lng: 121.7400
+    sub_region: "NORTH_KEELUNG"
+    strategic_value: 75
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { east_north_logistics: -20, container_flow: -15 }
+  TRA_HUALIEN_PORT:
+    name: "花蓮港區"
+    category: "TRANSPORT"
+    sub_category: "PORT"
+    lat: 23.9850
+    lng: 121.6300
+    sub_region: "EAST_HUALIEN_URBAN"
+    strategic_value: 70
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { east_sea_logistics: -15, resource_flow: -10 }
+  TRA_XILUO_BRIDGE:
+    name: "西螺大橋/濁水溪節點"
+    category: "TRANSPORT"
+    sub_category: "BRIDGE"
+    lat: 23.8150
+    lng: 120.4650
+    sub_region: "SOUTH_YUNLIN_PLAIN"
+    strategic_value: 50
+    hardness: 50
+    repair_difficulty: 60
+    effects_when_destroyed: { ground_movement_north_south: -15, logistics_delay: -20 }
+  TRA_KAOPING_BRIDGE:
+    name: "高屏大橋節點"
+    category: "TRANSPORT"
+    sub_category: "BRIDGE"
+    lat: 22.6450
+    lng: 120.4350
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 50
+    hardness: 50
+    repair_difficulty: 60
+    effects_when_destroyed: { pingtung_access: -30, south_defense_mobility: -15 }
+  TRA_GUANDU_BRIDGE:
+    name: "關渡大橋節點"
+    category: "TRANSPORT"
+    sub_category: "BRIDGE"
+    lat: 25.1270
+    lng: 121.4630
+    sub_region: "BEACH_BALI_TAMSUI"
+    strategic_value: 70
+    hardness: 50
+    repair_difficulty: 60
+    effects_when_destroyed: { tamsui_river_crossing: -40, north_defense_shift: -20 }
+  TRA_TAICHUNG_HSR:
+    name: "台中高鐵樞紐"
+    category: "TRANSPORT"
+    sub_category: "RAIL_NODE"
+    lat: 24.1120
+    lng: 120.6150
+    sub_region: "CENTRAL_TAICHUNG_URBAN"
+    strategic_value: 65
+    hardness: 30
+    repair_difficulty: 70
+    effects_when_destroyed: { rapid_troop_deployment: -40, logistics_speed: -15 }
+
+  # --- 通訊 (COMMS) ---
+  COM_DANSHUI_CABLE:
+    name: "淡水海底電纜登陸站"
+    category: "COMMS"
+    sub_category: "SUBMARINE_CABLE"
+    lat: 25.1700
+    lng: 121.4300
+    sub_region: "BEACH_BALI_TAMSUI"
+    strategic_value: 90
+    hardness: 25
+    repair_difficulty: 95
+    effects_when_destroyed: { international_internet: -30, finance_comms: -20 }
+  COM_FANGSHAN_CABLE:
+    name: "枋山海底電纜登陸站"
+    category: "COMMS"
+    sub_category: "SUBMARINE_CABLE"
+    lat: 22.2500
+    lng: 120.6500
+    sub_region: "BEACH_JIALUTANG"
+    strategic_value: 90
+    hardness: 25
+    repair_difficulty: 95
+    effects_when_destroyed: { south_pacific_comms: -30, military_net: -10 }
+  COM_TOU_CHENG_CABLE:
+    name: "頭城海底電纜登陸站"
+    category: "COMMS"
+    sub_category: "SUBMARINE_CABLE"
+    lat: 24.8550
+    lng: 121.8350
+    sub_region: "BEACH_YILAN_ZHUANGWEI"
+    strategic_value: 85
+    hardness: 25
+    repair_difficulty: 95
+    effects_when_destroyed: { east_pacific_comms: -25, internet_redundancy: -15 }
+  COM_YANGMING_SAT:
+    name: "陽明山衛星通訊站"
+    category: "COMMS"
+    sub_category: "SATELLITE_STATION"
+    lat: 25.1550
+    lng: 121.5450
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 80
+    hardness: 30
+    repair_difficulty: 80
+    effects_when_destroyed: { satellite_comms: -40, command_backup: -15 }
+  COM_BANQIAO_DATA:
+    name: "板橋IDC數據中心"
+    category: "COMMS"
+    sub_category: "DATA_CENTER"
+    lat: 24.9950
+    lng: 121.4550
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 75
+    hardness: 40
+    repair_difficulty: 85
+    effects_when_destroyed: { government_cloud: -30, digital_economy: -20 }
+
+  # --- 政經中心 (GOV/ECON) ---
+  GOV_PRESIDENTIAL:
+    name: "總統府"
+    category: "GOVERNMENT"
+    sub_category: "PRESIDENTIAL"
+    lat: 25.0400
+    lng: 121.5120
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 90
+    hardness: 50
+    repair_difficulty: 60
+    effects_when_destroyed: { morale: -20, gov_continuity: -30 }
+  GOV_EXECUTIVE:
+    name: "行政院"
+    category: "GOVERNMENT"
+    sub_category: "EXECUTIVE"
+    lat: 25.0440
+    lng: 121.5220
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 80
+    hardness: 40
+    repair_difficulty: 50
+    effects_when_destroyed: { civil_admin: -25, morale: -5 }
+  ECO_TSMC_HSINCHU:
+    name: "台積電竹科二期"
+    category: "ECONOMIC"
+    sub_category: "SEMICONDUCTOR_FAB"
+    lat: 24.7730
+    lng: 121.0120
+    sub_region: "CENTRAL_HSINCHU_URBAN"
+    strategic_value: 75
+    hardness: 30
+    repair_difficulty: 100
+    effects_when_destroyed: { global_economy: -50, tech_morale: -10 }
+  ECO_TSMC_TAINAN:
+    name: "台積電南科十八廠"
+    category: "ECONOMIC"
+    sub_category: "SEMICONDUCTOR_FAB"
+    lat: 23.1080
+    lng: 120.2850
+    sub_region: "SOUTH_TAINAN_URBAN"
+    strategic_value: 75
+    hardness: 30
+    repair_difficulty: 100
+    effects_when_destroyed: { south_economy: -40, export_value: -30 }
+  ECO_TSMC_TAICHUNG:
+    name: "台積電中科十五廠"
+    category: "ECONOMIC"
+    sub_category: "SEMICONDUCTOR_FAB"
+    lat: 24.2150
+    lng: 120.6150
+    sub_region: "CENTRAL_TAICHUNG_URBAN"
+    strategic_value: 75
+    hardness: 30
+    repair_difficulty: 100
+    effects_when_destroyed: { central_economy: -20, industry_chain: -15 }
+  ECO_NAN_KE_IND:
+    name: "南科關鍵材料中心"
+    category: "ECONOMIC"
+    sub_category: "INDUSTRIAL_ZONE"
+    lat: 23.1120
+    lng: 120.2850
+    sub_region: "SOUTH_TAINAN_URBAN"
+    strategic_value: 70
+    hardness: 30
+    repair_difficulty: 90
+    effects_when_destroyed: { material_supply: -35, south_industry: -15 }
+  ECO_SIX_LIGHT_IND:
+    name: "麥寮六輕工業區"
+    category: "ECONOMIC"
+    sub_category: "INDUSTRIAL_ZONE"
+    lat: 23.7950
+    lng: 120.1850
+    sub_region: "SOUTH_YUNLIN_PLAIN"
+    strategic_value: 80
+    hardness: 20
+    repair_difficulty: 90
+    effects_when_destroyed: { petrochemical_supply: -50, economy: -15 }
+
+  # --- 水資源 (WATER) ---
+  WAT_SHIMEN_RES:
+    name: "石門水庫大壩"
+    category: "WATER"
+    sub_category: "RESERVOIR"
+    lat: 24.8111
+    lng: 121.2431
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 85
+    hardness: 90
+    repair_difficulty: 95
+    effects_when_destroyed: { water_supply_north: -40, power_grid: -2 }
+  WAT_TSENGWEN_RES:
+    name: "曾文水庫大壩"
+    category: "WATER"
+    sub_category: "RESERVOIR"
+    lat: 23.2380
+    lng: 120.5350
+    sub_region: "SOUTH_CHIAYI_PLAIN"
+    strategic_value: 85
+    hardness: 90
+    repair_difficulty: 95
+    effects_when_destroyed: { water_supply_south: -50, irrigation: -30 }
+  WAT_FEITSUI_RES:
+    name: "翡翠水庫大壩"
+    category: "WATER"
+    sub_category: "RESERVOIR"
+    lat: 24.9120
+    lng: 121.5750
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 90
+    hardness: 95
+    repair_difficulty: 95
+    effects_when_destroyed: { taipei_water: -60, morale: -5 }
+
+  # --- 其他補全點 (ADDITIONAL NODES) ---
+  MIL_LINKOU_MISSILE:
+    name: "林口天弓飛彈陣地"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 25.1050
+    lng: 121.3250
+    sub_region: "NORTH_LINKOU_PLATEAU"
+    strategic_value: 85
+    hardness: 50
+    repair_difficulty: 70
+    effects_when_destroyed: { air_defense_interception: -30, north_defense: -10 }
+  MIL_WAN_AN_MISSILE:
+    name: "蘇澳雄三機動陣地"
+    category: "MILITARY"
+    sub_category: "MISSILE_BASE"
+    lat: 24.6150
+    lng: 121.8550
+    sub_region: "EAST_YILAN_PLAIN"
+    strategic_value: 85
+    hardness: 40
+    repair_difficulty: 60
+    effects_when_destroyed: { anti_ship_capability: -35, east_sea_defense: -15 }
+  MIL_XIN_YING_AMMO:
+    name: "新營彈藥庫"
+    category: "MILITARY"
+    sub_category: "AMMO_DEPOT"
+    lat: 23.3250
+    lng: 120.3550
+    sub_region: "SOUTH_CHIAYI_PLAIN"
+    strategic_value: 75
+    hardness: 50
+    repair_difficulty: 80
+    effects_when_destroyed: { ammo_resupply: -25, south_combat_duration: -15 }
+  MIL_LONGTAN_RESERVE:
+    name: "龍潭後備動員中心"
+    category: "MILITARY"
+    sub_category: "RESERVE_CENTER"
+    lat: 24.8650
+    lng: 121.2150
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 70
+    hardness: 30
+    repair_difficulty: 50
+    effects_when_destroyed: { mobilization_speed: -30, reserve_strength: -15 }
+  MIL_BA_GUA_RADAR:
+    name: "八卦山監視雷達"
+    category: "MILITARY"
+    sub_category: "RADAR"
+    lat: 24.0650
+    lng: 120.5550
+    sub_region: "CENTRAL_CHANGHUA_PLAIN"
+    strategic_value: 75
+    hardness: 40
+    repair_difficulty: 70
+    effects_when_destroyed: { low_altitude_detection: -20, central_air_warning: -15 }
+  ENG_NAN_GANG_SUB:
+    name: "南港特高壓變電所"
+    category: "ENERGY"
+    sub_category: "SUBSTATION"
+    lat: 25.0450
+    lng: 121.6150
+    sub_region: "NORTH_TAIPEI_BASIN"
+    strategic_value: 85
+    hardness: 25
+    repair_difficulty: 80
+    effects_when_destroyed: { taipei_east_power: -40, data_center_impact: -15 }
+  TRA_KAO_PING_RAIL:
+    name: "高屏鐵路大橋"
+    category: "TRANSPORT"
+    sub_category: "RAIL_NODE"
+    lat: 22.6550
+    lng: 120.4250
+    sub_region: "SOUTH_KAOHSIUNG_URBAN"
+    strategic_value: 60
+    hardness: 50
+    repair_difficulty: 75
+    effects_when_destroyed: { south_rail_logistics: -35, pingtung_resupply: -20 }
+  COM_CHUNG_LI_SAT:
+    name: "中壢衛星接收站"
+    category: "COMMS"
+    sub_category: "SATELLITE_STATION"
+    lat: 24.9650
+    lng: 121.1850
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 75
+    hardness: 30
+    repair_difficulty: 80
+    effects_when_destroyed: { satellite_downlink: -30, military_comm_link: -10 }
+  ECO_HSINCHU_GAS:
+    name: "竹科工業氣體站"
+    category: "ECONOMIC"
+    sub_category: "INDUSTRIAL_ZONE"
+    lat: 24.7850
+    lng: 121.0050
+    sub_region: "CENTRAL_HSINCHU_URBAN"
+    strategic_value: 70
+    hardness: 20
+    repair_difficulty: 90
+    effects_when_destroyed: { fab_shutdown_risk: -60, tech_production: -20 }
+  WAT_LI_ZE_TREATMENT:
+    name: "利澤淨水廠"
+    category: "WATER"
+    sub_category: "WATER_TREATMENT"
+    lat: 24.6750
+    lng: 121.8150
+    sub_region: "BEACH_YILAN_ZHUANGWEI"
+    strategic_value: 65
+    hardness: 30
+    repair_difficulty: 70
+    effects_when_destroyed: { yilan_water: -35, troop_hygiene: -10 }
+  MIL_PING_TUNG_HQ:
+    name: "陸軍八軍團指揮部"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 22.6850
+    lng: 120.5050
+    sub_region: "SOUTH_PINGTUNG_PLAIN"
+    strategic_value: 85
+    hardness: 45
+    repair_difficulty: 65
+    effects_when_destroyed: { south_command: -25, defense_coordination: -15 }
+  MIL_TAOYUAN_HQ:
+    name: "陸軍六軍團指揮部"
+    category: "MILITARY"
+    sub_category: "COMMAND_CENTER"
+    lat: 24.9550
+    lng: 121.2250
+    sub_region: "NORTH_TAOYUAN_PLATEAU"
+    strategic_value: 85
+    hardness: 45
+    repair_difficulty: 65
+    effects_when_destroyed: { north_command: -30, defense_integrity: -20 }

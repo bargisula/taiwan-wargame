@@ -1,0 +1,2063 @@
+"""Simulation Engine v3.0 – behavior_config, naval_phase, all params from YAML."""
+from __future__ import annotations
+import random
+from typing import Optional
+
+import yaml
+from pathlib import Path
+
+from backend.data.models.scenario import Scenario
+from backend.core.combat.unit import Unit, UnitType, Side, Echelon, LandingPhase
+from backend.core.combat.combat_resolver import CombatResolver
+from backend.core.combat.combat_result import CombatResult
+from backend.core.combat.target_selector import select_target
+from backend.core.terrain.minefield import Terrain, MinefieldManager
+from backend.core.intelligence.intelligence_system import IntelligenceSystem
+from backend.core.combat.modifiers.concrete import USSupportModifier
+from backend.core.facility_manager import FacilityManager
+from backend.core.event_engine import EventEngine, ActiveEffect
+
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
+
+
+def _load_yaml(filename: str) -> dict:
+    path = CONFIG_DIR / filename
+    if path.exists():
+        with open(path, "r", encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+    return {}
+
+
+class SimulationEngine:
+    """Runs a complete simulation from scenario to outcome.
+
+    All numerical parameters loaded from YAML configs:
+    - combat_config.yaml:   combat params, strategy coefficients, matchup matrix, weather
+    - behavior_config.yaml: target selection weights, retreat thresholds, command styles
+    - oob_config.yaml:      unit definitions (order of battle)
+    - terrain_config.yaml:  terrain definitions
+    - victory_config.yaml:  victory condition thresholds
+    """
+
+    # 台灣大區鄰接關係（現實地理：北↔中↔南，東部被山脈隔開）
+    _REGION_ADJACENCY: dict[str, set[str]] = {
+        "NORTH":   {"CENTRAL"},
+        "CENTRAL": {"NORTH", "SOUTH"},
+        "SOUTH":   {"CENTRAL"},
+        "EAST":    set(),       # 中央山脈阻隔，東部不直接鄰接西部
+        "ISLANDS": set(),
+    }
+
+    def __init__(self, scenario: Scenario, seed: Optional[int] = None):
+        self.scenario = scenario
+        self.seed = seed or random.randint(0, 2**32)
+        random.seed(self.seed)
+
+        # Load all configs
+        self.config = _load_yaml("combat_config.yaml")
+        self.oob_config = _load_yaml("oob_config.yaml")
+        self.terrain_config = _load_yaml("terrain_config.yaml")
+        self.victory_config = _load_yaml("victory_config.yaml")
+        self.behavior_config = _load_yaml("behavior_config.yaml")
+
+        sim_cfg = self.config.get("simulation", {})
+        self.max_turns = sim_cfg.get("max_turns", 60)
+        self.turns_per_day = sim_cfg.get("turns_per_day", 2)
+
+        self.ammo_rates = self.config.get("ammo_consumption", {})
+        self.passive_drain = self.config.get("passive_ammo_drain", 0.002)
+        self.missile_cfg = self.config.get("missile", {})
+        self.air_cfg = self.config.get("air", {})
+        self.airborne_cfg = self.config.get("airborne", {})
+        self.amphi_cfg = self.config.get("amphibious", {})
+        self.strategy_params = self.config.get("strategy_params", {})
+        self.matchup_matrix = self.config.get("matchup_matrix", {})
+        self.weather_modifiers = self.config.get("weather_modifiers", {})
+        self.weapon_consumption = self.config.get("weapon_consumption", {})
+        self.weapon_stocks_default = self.config.get("weapon_stocks_default", {})
+
+        self.turn = 0
+        self.day = 0
+        self.current_weather = "CLEAR"
+
+        # ── New system state ──────────────────────────────────────────────
+        # Typhoon dynamic path
+        self._typhoon_path_active: bool = False
+        self._typhoon_path_done: bool = False   # 防止消散後重觸發
+        self._typhoon_center: tuple = (0.0, 0.0)
+        self._typhoon_turns_remaining: int = 0
+        self._typhoon_intensity: float = 0.0
+        self._typhoon_radius_km: float = 150.0
+        self._typhoon_dlat: float = 0.0
+        self._typhoon_dlon: float = 0.0
+        self._typhoon_regional_factors: dict = {}
+        # DECAPITATION state machine
+        self._decap_initialized: bool = False
+        self._decap_phase: int = 0
+        self._decap_ew_success: bool = False
+        self._decap_ew_remaining_turns: int = 0
+        self._decap_disruption_score: float = 0.0
+        self._decap_sf_inserted: bool = False
+        self._decap_sf_foothold_turns: int = 0
+        self._decap_political_collapse: bool = False
+        # BLOCKADE energy
+        self._energy_initialized: bool = False
+        self._energy_reserve_days: float = 0.0
+        self._economic_surrender: bool = False
+        # Nuclear
+        self._nuclear_initialized: bool = False
+        self._nuclear_triggered: bool = False
+        self._nuclear_ceasefire_countdown: int = 0
+        self._pla_initial_total_strength: float = 0.0  # T1 記錄，用於比例計算
+        self._pla_had_beachhead: bool = False           # 曾建立灘頭（防止開局就觸發）
+        self._pla_island_strength_peak: float = 0.0    # 島上兵力歷史峰值
+
+        # Subsystems
+        self.resolver = CombatResolver()
+        self.minefield_mgr = MinefieldManager()
+        self.intel = IntelligenceSystem(
+            roc_quality=scenario.roc_preparation.intelligence.quality,
+            pla_quality=scenario.pla_initial.intelligence.quality,
+        )
+        self._apply_support_effects()
+
+        # State
+        self.roc_units: list[Unit] = []
+        self.pla_units: list[Unit] = []
+        self.terrains: dict[str, Terrain] = {}
+        self.combat_log: list[dict] = []
+        self.events: list[dict] = []
+        self.units_in_combat_this_turn: set[str] = set()
+        self.transport_queue: list[Unit] = []
+        self._carrier_sortie_bonus: float = 0.0  # 本回合航母群提供的出擊率加成
+
+        self._init_terrain()
+        self._init_forces()
+
+        # Event & facility subsystems (init after forces so scenario attrs are ready)
+        self.facility_manager = FacilityManager()
+        self.event_engine = EventEngine(
+            scenario=self.scenario,
+            facility_manager=self.facility_manager,
+            config_dir=CONFIG_DIR,
+        )
+        self._turn_combat_log: list[dict] = []   # 本回合新增的 combat_log entries
+
+    # ── Init helpers ───────────────────────────────────────────────────────
+
+    def _apply_support_effects(self):
+        from backend.core.scenario_manager import ScenarioManager
+        from backend.data.repositories.scenario_repository import ScenarioRepository
+        from backend.data import DEFAULT_DB_PATH
+        repo = ScenarioRepository(DEFAULT_DB_PATH)
+        mgr = ScenarioManager(repo)
+        effects = mgr.calculate_support_effects(
+            self.scenario.third_party.us_japan_support.enabled_items
+        )
+        for mod in self.resolver.modifier_chain.modifiers:
+            if isinstance(mod, USSupportModifier):
+                mod._base_effects = dict(effects)   # 儲存基礎值供每回合疊加用
+                mod.set_effects(effects)
+
+    def _init_terrain(self):
+        regions = self.terrain_config.get("regions", {})
+        for region_name, rcfg in regions.items():
+            self.terrains[region_name] = Terrain(
+                location=region_name,
+                terrain_type=rcfg.get("terrain_type", "PLAIN"),
+            )
+            if rcfg.get("beach_landing_zones", False):
+                beach_key = f"{region_name}_BEACH"
+                self.terrains[beach_key] = Terrain(
+                    location=beach_key,
+                    terrain_type="BEACH",
+                )
+
+        # 建立 sea_approaches 索引：region → 可用灘頭 sub_region 列表
+        # 規則：PLA 從台灣海峽進攻，NORTH 部隊走 TAIWAN_STRAIT_NORTH，
+        #        CENTRAL → TAIWAN_STRAIT_CENTRAL，SOUTH → TAIWAN_STRAIT_SOUTH
+        sea_approaches = self.terrain_config.get("sea_approaches", {})
+        self._sea_approach_beaches: dict[str, list[str]] = {
+            "NORTH":   sea_approaches.get("TAIWAN_STRAIT_NORTH", []),
+            "CENTRAL": sea_approaches.get("TAIWAN_STRAIT_CENTRAL", []),
+            "SOUTH":   sea_approaches.get("TAIWAN_STRAIT_SOUTH", []),
+            "EAST":    sea_approaches.get("PACIFIC_OCEAN", []),
+        }
+
+        mine_density = self.scenario.roc_preparation.mine_density
+        mine_type = self.scenario.roc_preparation.mine_type.value
+        if mine_density > 0:
+            for region_name, rcfg in regions.items():
+                if rcfg.get("beach_landing_zones", False):
+                    beach_key = f"{region_name}_BEACH"
+                    if beach_key in self.terrains:
+                        self.minefield_mgr.deploy_mines(
+                            self.terrains[beach_key], mine_density, mine_type
+                        )
+
+    def _init_forces(self):
+        # ROC
+        for cfg in self.oob_config.get("roc_forces", []):
+            u = Unit(
+                name=cfg["name"],
+                side=Side.ROC,
+                unit_type=UnitType(cfg["unit_type"]),
+                echelon=Echelon(cfg["echelon"]),
+                region=cfg.get("region", "NORTH"),
+                strength=cfg.get("strength", 0.8),
+                firepower=cfg.get("firepower", 0.5),
+                defense=cfg.get("defense", 0.5),
+                hit_rate=self.intel.apply_intel_bonus(0.5, "ROC"),
+                morale=self._calc_roc_initial_morale(),
+                ammo=min(1.0, self.scenario.roc_preparation.ammo_stockpile_days / 60),
+                latitude=cfg.get("latitude", 0),
+                longitude=cfg.get("longitude", 0),
+            )
+            # Initialize weapon stocks from config
+            stocks = self.weapon_stocks_default.get(cfg["unit_type"], {})
+            u.weapon_stocks = {k: v for k, v in stocks.items() if isinstance(v, (int, float))}
+            # 讀入 max_salvos（若 OOB 有設定則覆蓋預設消耗率）
+            if "max_salvos" in cfg:
+                u.max_salvos = dict(cfg["max_salvos"])
+            self.roc_units.append(u)
+
+        # PLA
+        for cfg in self.oob_config.get("pla_forces", []):
+            phase_str = cfg.get("landing_phase", "NONE")
+            # campaign_plan 覆寫運輸艦 region
+            base_region = cfg.get("region", "NORTH")
+            if UnitType(cfg["unit_type"]) in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO):
+                base_region = self._apply_campaign_plan(cfg["name"], base_region)
+            u = Unit(
+                name=cfg["name"],
+                side=Side.PLA,
+                unit_type=UnitType(cfg["unit_type"]),
+                echelon=Echelon(cfg["echelon"]),
+                region=base_region,
+                strength=cfg.get("strength", 0.9),
+                firepower=cfg.get("firepower", 0.7),
+                defense=cfg.get("defense", 0.5),
+                hit_rate=self.intel.apply_intel_bonus(0.5, "PLA"),
+                morale=0.9,
+                ammo=1.0,
+                latitude=cfg.get("latitude", 0),
+                longitude=cfg.get("longitude", 0),
+                landing_phase=LandingPhase(phase_str),
+            )
+            stocks = self.weapon_stocks_default.get(cfg["unit_type"], {})
+            sanction_factor = self._get_sanction_stock_factor()
+            u.weapon_stocks = {k: v * sanction_factor for k, v in stocks.items()
+                               if isinstance(v, (int, float))}
+            # 讀入 max_salvos
+            if "max_salvos" in cfg:
+                u.max_salvos = dict(cfg["max_salvos"])
+            if cfg.get("requires_transport", False):
+                self.transport_queue.append(u)
+            self.pla_units.append(u)
+
+    # ── Helpers ────────────────────────────────────────────────────────────
+
+    def _calc_roc_initial_morale(self) -> float:
+        """依 ROC 領導人風格與動員狀態計算初始士氣。"""
+        roc_lead = getattr(self.scenario.roc_preparation, "leadership", None)
+        lead_val = roc_lead.value if roc_lead else "MODERATE"
+        base = 0.9 if self.scenario.roc_preparation.reserve_mobilized else 0.75
+        if lead_val == "STRONG":
+            return min(1.0, base + 0.10)
+        if lead_val == "WEAK":
+            return max(0.40, base - 0.10)
+        return base
+
+    def _apply_campaign_plan(self, unit_name: str, default_region: str) -> str:
+        """依 campaign_plan 覆寫運輸艦起始 region。"""
+        plan = getattr(self.scenario.pla_initial, "campaign_plan", None)
+        plan_val = plan.value if plan else "DIRECT_NORTH"
+        transports = [cfg for cfg in self.oob_config.get("pla_forces", [])
+                      if cfg.get("unit_type") in ("TRANSPORT_HEAVY", "TRANSPORT_RORO")]
+        idx = next((i for i, c in enumerate(transports) if c["name"] == unit_name), 0)
+        if plan_val == "DIRECT_NORTH":
+            return "NORTH"
+        if plan_val == "DIRECT_SOUTH":
+            return "SOUTH"
+        if plan_val == "PINCER":
+            return "NORTH" if idx == 0 else "SOUTH"          # 一北一南（現有預設）
+        if plan_val == "ENVELOPMENT":
+            return ["NORTH", "EAST"][idx % 2]                # 北+東包夾
+        return default_region
+
+    def _get_sanction_stock_factor(self) -> float:
+        """國際制裁：SEVERE 時 PLA 武器庫存初始值 × 0.80。"""
+        sanctions = getattr(self.scenario.third_party, "international_sanctions", None)
+        if sanctions and sanctions.value == "SEVERE":
+            return 0.80
+        return 1.0
+
+    def _get_surprise_multiplier(self, side: str) -> float:
+        """奇襲程度對 ROC T1 命中率的乘數（只在 turn==1 生效）。"""
+        if self.turn != 1 or side != "ROC":
+            return 1.0
+        sl = getattr(self.scenario.pla_initial, "surprise_level", None)
+        sv = sl.value if sl else "NONE"
+        return {"HIGH": 0.0, "MEDIUM": 0.60, "LOW": 0.85, "NONE": 1.0}.get(sv, 1.0)
+
+    def _get_mine_surprise_factor(self) -> float:
+        """奇襲程度對 T1 地雷觸發率的乘數。"""
+        if self.turn != 1:
+            return 1.0
+        sl = getattr(self.scenario.pla_initial, "surprise_level", None)
+        sv = sl.value if sl else "NONE"
+        return {"HIGH": 0.50, "MEDIUM": 0.75, "LOW": 0.90, "NONE": 1.0}.get(sv, 1.0)
+
+    def _get_season_modifiers(self) -> dict:
+        """季節對登陸難度與颱風機率的修正。"""
+        season = getattr(self.scenario.environment, "season", None)
+        sv = season.value if season else "SPRING"
+        return {
+            "SPRING":  {"landing_difficulty_mult": 1.0,  "typhoon_scale": 1.0,  "naval_eff_mult": 1.0},
+            "SUMMER":  {"landing_difficulty_mult": 0.90, "typhoon_scale": 2.0,  "naval_eff_mult": 1.0},
+            "AUTUMN":  {"landing_difficulty_mult": 1.10, "typhoon_scale": 1.2,  "naval_eff_mult": 0.95},
+            "WINTER":  {"landing_difficulty_mult": 1.40, "typhoon_scale": 0.3,  "naval_eff_mult": 0.85},
+        }.get(sv, {"landing_difficulty_mult": 1.0, "typhoon_scale": 1.0, "naval_eff_mult": 1.0})
+
+    def _get_pla_leadership_missile_mult(self) -> float:
+        """PLA 領導人風格對飛彈打擊強度的乘數。"""
+        lead = getattr(self.scenario.pla_initial, "leadership", None)
+        lv = lead.value if lead else "CALCULATED"
+        return {"AGGRESSIVE": 1.30, "CALCULATED": 1.0, "CONSERVATIVE": 0.70}.get(lv, 1.0)
+
+    def _get_pla_leadership_wave_bonus(self) -> int:
+        """PLA 領導人風格對後續波次上限的加成。"""
+        lead = getattr(self.scenario.pla_initial, "leadership", None)
+        lv = lead.value if lead else "CALCULATED"
+        return {"AGGRESSIVE": 1, "CALCULATED": 0, "CONSERVATIVE": -1}.get(lv, 0)
+
+    def _get_sanction_supply_mult(self) -> float:
+        """國際制裁對 PLA 補給乘數的影響（疊加在事件乘數之上）。"""
+        sanctions = getattr(self.scenario.third_party, "international_sanctions", None)
+        if sanctions is None:
+            return 1.0
+        return {"NONE": 1.0, "MODERATE": 0.80, "SEVERE": 0.50}.get(sanctions.value, 1.0)
+
+    def _get_fuel_air_mult(self) -> float:
+        """ROC 燃油儲備對空軍出擊率的乘數（儲備不足時隨天數衰減）。"""
+        fuel_days = self.scenario.roc_preparation.fuel_reserve_days
+        if self.day <= fuel_days * 0.7:
+            return 1.0
+        # 超過 70% 儲備天數後線性衰減至 0.40
+        decay = (self.day - fuel_days * 0.7) / max(1, fuel_days * 0.3)
+        return max(0.40, 1.0 - decay * 0.60)
+
+    def _consume_ammo(self, unit: Unit):
+        rate = self.ammo_rates.get(unit.unit_type.value, 0.03)
+        unit.consume_ammo(rate)
+        self.units_in_combat_this_turn.add(unit.unit_id)
+
+    # 海上艦艇類型：不論 landing_phase 均不視為「在島上」
+    _NAVAL_UNIT_TYPES = frozenset({
+        UnitType.NAVAL, UnitType.SUBMARINE, UnitType.NAVAL_STRIKE,
+        UnitType.CARRIER_GROUP, UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO,
+        UnitType.NAVAL_SUPPORT, UnitType.MINESWEEPER,
+    })
+
+    def _is_on_island(self, unit: Unit) -> bool:
+        if unit.side == Side.ROC:
+            return True
+        # 艦艇永遠不在島上
+        if unit.unit_type in self._NAVAL_UNIT_TYPES:
+            return False
+        oob = self.oob_config.get("pla_forces", [])
+        for cfg in oob:
+            if cfg["name"] == unit.name and cfg.get("is_mainland", False):
+                return False
+        return unit.landing_phase in (LandingPhase.NONE, LandingPhase.ESTABLISHED, LandingPhase.CONSOLIDATING)
+
+    def _get_pla_unit_config(self, unit: Unit) -> dict:
+        for cfg in self.oob_config.get("pla_forces", []):
+            if cfg["name"] == unit.name:
+                return cfg
+        return {}
+
+    def _in_range(self, attacker: Unit, target: Unit) -> bool:
+        """依 naval_range_limits 檢查攻擊方是否在射程內。"""
+        limits = self.config.get("naval_range_limits", {})
+        max_deg = limits.get(attacker.unit_type.value, limits.get("default", 2.5))
+        dlat = attacker.latitude - target.latitude
+        dlon = attacker.longitude - target.longitude
+        return (dlat * dlat + dlon * dlon) <= max_deg * max_deg
+
+    def _filter_range(self, attacker: Unit, candidates: list[Unit]) -> list[Unit]:
+        """回傳射程內的候選目標；若全數超出則回傳空清單（不降級）。"""
+        return [u for u in candidates if self._in_range(attacker, u)]
+
+    def _select_target(self, attacker: Unit, candidates: list[Unit]) -> Optional[Unit]:
+        """Use behavior_config for weighted target selection."""
+        return select_target(
+            attacker, candidates,
+            self.behavior_config, self.matchup_matrix,
+        )
+
+    def _build_context(self, base_context: dict) -> dict:
+        """Build full context with strategy_params, matchup_matrix, weather_mods, event_effects."""
+        weather_key = self.current_weather.upper()
+        weather_mods = dict(self.weather_modifiers.get(weather_key,
+                            self.weather_modifiers.get("CLEAR", {})))
+
+        # 合併事件效果：*_mult 乘進天氣 mods，其他直接放入
+        event_effects = self.event_engine.get_context_effects()
+        for key, val in event_effects.items():
+            if key.endswith("_mult") and key in weather_mods:
+                weather_mods[key] = weather_mods[key] * val
+            else:
+                weather_mods[key] = val
+
+        # 將事件效果同步至 USSupportModifier（讓 roc_hit_rate/roc_hit_rate_mult/
+        # pla_radar_efficiency 等 key 在每回合的 combat modifier chain 中生效）
+        self._sync_event_to_modifiers(event_effects)
+
+        return {
+            **base_context,
+            "strategy_params": self.strategy_params,
+            "matchup_matrix": self.matchup_matrix,
+            "weather_mods": weather_mods,
+            "weapon_consumption": self.weapon_consumption,
+            "event_effects": event_effects,
+            "facility_status": self.facility_manager.get_status_summary(),
+        }
+
+    def _sync_event_to_modifiers(self, event_effects: dict):
+        """將事件效果合併進 USSupportModifier，每回合更新一次。
+
+        支援的 event_effects key（可直接在 YAML 定義）：
+          roc_hit_rate              : ROC 命中率加成 delta（累加）
+          roc_hit_rate_mult         : ROC 整體命中率乘數（累乘）
+          roc_air_defense_strength_mult: 防空單位效能乘數（合入 roc_hit_rate_mult）
+          pla_radar_efficiency      : PLA 雷達效率 delta（負值=懲罰，累加）
+          pla_communication         : PLA 通訊效率 delta（負值=懲罰，累加）
+        """
+        for mod in self.resolver.modifier_chain.modifiers:
+            if isinstance(mod, USSupportModifier):
+                # 保留 scenario 設定的基礎效果，再疊加事件效果
+                base = getattr(mod, "_base_effects", {})
+                merged = dict(base)
+                for key in ("roc_hit_rate", "pla_radar_efficiency", "pla_communication"):
+                    if key in event_effects:
+                        merged[key] = merged.get(key, 0.0) + event_effects[key]
+                # _mult 類：累乘；roc_air_defense_strength_mult 合入 roc_hit_rate_mult
+                for key in ("roc_hit_rate_mult",):
+                    val = event_effects.get(key, 1.0)
+                    val *= event_effects.get("roc_air_defense_strength_mult", 1.0)
+                    merged[key] = merged.get(key, 1.0) * val
+                mod.set_effects(merged)
+                break
+
+    # ── Main Loop ──────────────────────────────────────────────────────────
+
+    def run(self) -> dict:
+        self.events.append({
+            "turn": 0, "type": "INIT",
+            "message": f"模擬開始: {self.scenario.scenario_name} (seed={self.seed})"
+        })
+
+        while self.turn < self.max_turns:
+            self.turn += 1
+            self.day = (self.turn - 1) // self.turns_per_day + 1
+            self.units_in_combat_this_turn.clear()
+
+            self._execute_turn()
+
+            outcome = self._check_outcome()
+            if outcome:
+                self.events.append({
+                    "turn": self.turn, "type": "END",
+                    "message": f"戰爭結束: {outcome['outcome']} - {outcome['reason']}"
+                })
+                return self._build_result(outcome)
+
+        return self._build_result({
+            "outcome": "NEGOTIATED_CEASEFIRE",
+            "reason": f"達到最大回合數 ({self.max_turns})，外交停火"
+        })
+
+    def _execute_turn(self):
+        self._resolve_typhoon_path()                     # 0. 動態颱風路徑（在天氣解析前移動）
+        self.current_weather = self._resolve_weather()
+        self._turn_combat_log.clear()
+
+        us_support = self.scenario.third_party.us_japan_support
+        us_active = (
+            us_support.level.value != "NONE"
+            and us_support.intervention_day is not None
+            and self.day >= us_support.intervention_day
+        )
+        if us_active and self.day == us_support.intervention_day and self.turn % self.turns_per_day == 1:
+            self.events.append({
+                "turn": self.turn, "type": "INTERVENTION",
+                "message": f"美日介入! 等級: {us_support.level.value}"
+            })
+
+        base_context = {
+            "turn": self.turn, "day": self.day,
+            "weather": self.current_weather, "combat_config": self.config,
+            "us_active": us_active,
+        }
+        context = self._build_context(base_context)
+
+        # 颱風：寫入持續效果覆蓋天氣
+        if self.current_weather == "TYPHOON":
+            self.event_engine.active_effects["EVT_TYPHOON_PERSIST"] = ActiveEffect(
+                event_id="EVT_TYPHOON_PERSIST",
+                name="颱風持續效果",
+                category="environment",
+                effects={
+                    "air_sortie_mult": 0.0,
+                    "naval_effectiveness": 0.1,
+                    "landing_difficulty": 3.0,
+                    "hit_rate_mult": 0.3,
+                },
+                remaining_turns=6,
+                triggered_turn=self.turn,
+            )
+            context = self._build_context(base_context)  # 重建 context 含颱風效果
+
+        # 事件引擎
+        new_events = self.event_engine.resolve(
+            turn=self.turn,
+            day=self.day,
+            roc_units=self.roc_units,
+            pla_units=self.pla_units,
+            combat_log_this_turn=self._turn_combat_log,
+        )
+        if new_events:
+            context = self._build_context(base_context)  # 有新事件時重建 context
+        for evt in new_events:
+            self.events.append({
+                "turn": self.turn, "type": "EVENT",
+                "name": evt["name"],
+                "message": f"[事件] {evt['name']}",
+                "effects": evt["effects"],
+            })
+
+        # Phase execution order
+        self._execute_missile_phase(context)        # 1. PLA 飛彈打擊（混合：壓制防空+打擊登陸區）
+        self._execute_pla_artillery_phase(context)  # 2. PLA 火箭炮（登陸前面積壓制）
+        self._execute_naval_phase(context)          # 3. 海上交戰（含艦砲對陸支援）
+        self._execute_airborne_phase(context)       # 4. PLA 空降
+        self._execute_air_phase(context)            # 5. 空戰（相位感知目標選擇）
+        self._execute_transport_phase(context)      # 6. PLA 海運
+        self._execute_amphibious_phase(context)     # 7. 兩棲登陸
+        self._execute_ground_phase(context)         # 8. 地面戰（鄰接 region fallback）
+        self._execute_mine_checks(context)          # 9. 地雷
+        self._advance_transported_units()           # 10. 登陸階段推進（含後續波次）
+        self._end_of_turn_upkeep(context)           # 11. 回合結算
+        self._execute_decapitation_phase(context)   # 12. 斬首作戰（DECAPITATION 策略專屬）
+        self._execute_blockade_energy(context)      # 13. 封鎖能源系統（BLOCKADE 策略）
+        self._execute_nuclear_option(context)       # 14. 核武選項（若 allowed=True）
+
+    # ── Phase implementations ──────────────────────────────────────────────
+
+    def _execute_missile_phase(self, context: dict):
+        # PLA 領導人：強硬→打擊強度 × 1.3，保守→ × 0.7
+        leadership_mult = self._get_pla_leadership_missile_mult()
+        ammo_cost = self.missile_cfg.get("ammo_per_strike", 0.20) / leadership_mult
+
+        # 事件效果：聯合國停火壓力 / 其他事件可讓飛彈相位有機率跳過
+        event_effects = context.get("event_effects", {})
+        missile_skip_prob = event_effects.get("pla_missile_skip_prob", 0.0)
+        if missile_skip_prob > 0 and random.random() < missile_skip_prob:
+            return   # 本回合飛彈相位跳過
+
+        # 登陸前：哪些 region 有 transport 在待機/搶灘
+        pre_landing_regions = {
+            u.region for u in self.pla_units
+            if u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+            and u.is_active
+            and u.landing_phase in (LandingPhase.AT_SEA, LandingPhase.BEACH_ASSAULT)
+        }
+        mtgt_cfg = self.amphi_cfg  # 暫借；真實參數從 combat_config 讀
+        ground_ratio = self.config.get("missile_targeting", {}).get(
+            "ground_softening_ratio", 0.40
+        )
+
+        for pla_unit in self.pla_units:
+            if pla_unit.unit_type != UnitType.MISSILE or not pla_unit.is_combat_effective:
+                continue
+            if pla_unit.ammo < ammo_cost:
+                continue
+
+            # 登陸前：依比例分配目標（壓制防空 vs 打擊登陸區守備）
+            do_ground_prep = (
+                bool(pre_landing_regions)
+                and random.random() < ground_ratio
+            )
+
+            if do_ground_prep:
+                # 打擊 transport region 的 ROC 地面守備（軟化登陸區）
+                gnd_targets = [
+                    u for u in self.roc_units
+                    if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.ARTILLERY)
+                    and u.is_active
+                    and u.region in pre_landing_regions
+                ]
+                targets = gnd_targets or [u for u in self.roc_units if u.is_active]
+                ctx = {**context, "missile_intercept_rate": 0.45}  # 打地面攔截率略高
+            else:
+                # 壓制雷達/防空（原有邏輯）
+                targets = [u for u in self.roc_units
+                           if u.unit_type == UnitType.AIR_DEFENSE and u.is_active]
+                if not targets:
+                    targets = [u for u in self.roc_units if u.is_active]
+                ctx = {**context, "target_facility": "RADAR", "missile_intercept_rate": 0.35}
+
+            if not targets:
+                continue
+
+            target = self._select_target(pla_unit, targets) or random.choice(targets)
+            result = self.resolver.resolve(pla_unit, target, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            pla_unit.consume_ammo(ammo_cost)
+            self.units_in_combat_this_turn.add(pla_unit.unit_id)
+
+    def _execute_pla_artillery_phase(self, context: dict):
+        """PLA 火箭炮團：登陸前對登陸區守備實施面積壓制。
+        登陸後不再使用（大陸火箭炮射程夠但 ROC 砲兵已機動規避，效益低）。
+        """
+        # 只有在 transport 仍在海上時才有效
+        pre_landing = any(
+            u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+            and u.is_active
+            and u.landing_phase in (LandingPhase.AT_SEA, LandingPhase.BEACH_ASSAULT)
+            for u in self.pla_units
+        )
+        if not pre_landing:
+            return
+
+        landing_regions = {
+            u.region for u in self.pla_units
+            if u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+            and u.is_active
+        }
+
+        for pla_arty in self.pla_units:
+            if pla_arty.unit_type != UnitType.ROCKET_ARTILLERY:
+                continue
+            if not pla_arty.is_combat_effective:
+                continue
+
+            # 優先打登陸區的 ROC 砲兵、裝甲旅、地面部隊
+            targets = [
+                u for u in self.roc_units
+                if u.unit_type in (UnitType.ARTILLERY, UnitType.ARMORED, UnitType.GROUND)
+                and u.is_active
+                and u.region in landing_regions
+            ]
+            if not targets:
+                continue
+
+            target = self._select_target(pla_arty, targets) or random.choice(targets)
+            # 面積壓制：傷害低但迫使對方機動（透過 suppress_only 標記讓 combat resolver 調低 damage）
+            ctx = {**context, "suppress_only": True, "artillery_area_fire": True}
+            result = self.resolver.resolve(pla_arty, target, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self._consume_ammo(pla_arty)
+
+    def _execute_naval_phase(self, context: dict):
+        """海上戰鬥階段（雙向）。
+
+        ROC 攻擊方：NAVAL、SUBMARINE → PLA 艦艇（戰鬥群 + 運輸群）
+                    COASTAL_MISSILE → PLA 艦艇（Bug 6 修正）
+                    NAVAL_MINELAYER → 佈雷
+        PLA 攻擊方：NAVAL_STRIKE → ROC NAVAL/SUBMARINE/COASTAL_MISSILE
+                    SUBMARINE    → ROC NAVAL/SUBMARINE
+                    CARRIER_GROUP → 提供 sortie_rate_bonus（被動）
+                    MINESWEEPER  → 清除灘頭地雷
+        """
+        weather_mods = context.get("weather_mods", {})
+        naval_eff = weather_mods.get("naval_effectiveness", 1.0)
+        # 季節修正：冬季海況惡劣
+        season_mods = self._get_season_modifiers()
+        naval_eff *= season_mods.get("naval_eff_mult", 1.0)
+        if naval_eff <= 0.2:
+            return
+
+        # 奇襲程度：HIGH 時 ROC 海軍 T1 完全無法出擊
+        surprise_mult = self._get_surprise_multiplier("ROC")
+        if surprise_mult == 0.0:
+            # ROC 海軍本回合跳過，但 PLA 仍可繼續打
+            pass
+
+        # ── 目標集合 ─────────────────────────────────────────────────
+        # PLA 海上戰鬥艦群（landing_phase=NONE，is_mainland=false）
+        _pla_naval_types = (
+            UnitType.NAVAL_STRIKE, UnitType.CARRIER_GROUP,
+            UnitType.SUBMARINE, UnitType.MINESWEEPER, UnitType.NAVAL_SUPPORT,
+        )
+        pla_combat_ships = [u for u in self.pla_units
+                            if u.is_active and u.unit_type in _pla_naval_types]
+
+        # PLA 運輸群（AT_SEA / BEACH_ASSAULT 階段，且必須是真正的艦艇類型）
+        # 排除 PLA 空降旅（GROUND + AT_SEA），避免被 ROC 海軍誤當海上目標
+        _transport_ship_types = (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+        pla_transports = [u for u in self.pla_units
+                          if u.is_active
+                          and u.unit_type in _transport_ship_types
+                          and u.landing_phase in (LandingPhase.AT_SEA, LandingPhase.BEACH_ASSAULT)]
+
+        # ROC 海上目標（供 PLA 攻擊）
+        _roc_naval_types = (UnitType.NAVAL, UnitType.SUBMARINE, UnitType.COASTAL_MISSILE)
+        roc_naval_targets = [u for u in self.roc_units
+                             if u.is_active and u.unit_type in _roc_naval_types]
+
+        # ── 1. ROC NAVAL 攻擊 PLA 艦艇（戰鬥群 + 運輸群）─────────────
+        pla_all_naval = pla_combat_ships + pla_transports
+        for roc_naval in self.roc_units:
+            if roc_naval.unit_type != UnitType.NAVAL:
+                continue
+            if not roc_naval.is_combat_effective or roc_naval.primary_weapon_depleted:
+                continue
+            # 奇襲：HIGH=完全跳過，MEDIUM/LOW=命中率乘數
+            if surprise_mult == 0.0:
+                continue
+            in_range = self._filter_range(roc_naval, pla_all_naval)
+            if not in_range:
+                continue
+            target = self._select_target(roc_naval, in_range) or random.choice(in_range)
+            ctx = {**context, "hit_rate_mult": context.get("hit_rate_mult", 1.0) * surprise_mult}
+            result = self.resolver.resolve(roc_naval, target, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self.units_in_combat_this_turn.add(roc_naval.unit_id)
+
+        # ── 2. ROC SUBMARINE 攻擊 PLA 艦艇（優先AT_SEA運輸群）────────
+        for roc_sub in self.roc_units:
+            if roc_sub.unit_type != UnitType.SUBMARINE:
+                continue
+            if not roc_sub.is_combat_effective or roc_sub.primary_weapon_depleted:
+                continue
+            if surprise_mult == 0.0:
+                continue
+            in_range = self._filter_range(roc_sub, pla_all_naval)
+            if not in_range:
+                continue
+            # 優先選 AT_SEA/NONE（運輸群或戰鬥艦），但不強制
+            pref = [u for u in in_range
+                    if u.landing_phase in (LandingPhase.AT_SEA, LandingPhase.NONE)] or in_range
+            target = self._select_target(roc_sub, pref) or random.choice(pref)
+            ctx = {**context, "hit_rate_mult": context.get("hit_rate_mult", 1.0) * surprise_mult}
+            result = self.resolver.resolve(roc_sub, target, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self.units_in_combat_this_turn.add(roc_sub.unit_id)
+
+        # ── 3. ROC COASTAL_MISSILE 攻擊 PLA 艦艇（Bug 6 修正）─────────
+        for roc_cm in self.roc_units:
+            if roc_cm.unit_type != UnitType.COASTAL_MISSILE:
+                continue
+            if not roc_cm.is_combat_effective or roc_cm.primary_weapon_depleted:
+                continue
+            if surprise_mult == 0.0:
+                continue
+            in_range = self._filter_range(roc_cm, pla_all_naval)
+            if not in_range:
+                continue
+            # 優先打運輸群（matchup_matrix 乘數最高）
+            cm_pref = [u for u in in_range if u in pla_transports] or in_range
+            target = self._select_target(roc_cm, cm_pref) or random.choice(cm_pref)
+            ctx = {**context, "hit_rate_mult": context.get("hit_rate_mult", 1.0) * surprise_mult}
+            result = self.resolver.resolve(roc_cm, target, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self.units_in_combat_this_turn.add(roc_cm.unit_id)
+
+        # ── 4. PLA NAVAL_STRIKE 攻擊 ROC 艦艇 ───────────────────────
+        for pla_ns in pla_combat_ships:
+            if pla_ns.unit_type != UnitType.NAVAL_STRIKE:
+                continue
+            if not pla_ns.is_combat_effective:
+                continue
+            # 只用反艦飛彈打艦艇（cruise_missile 是對地武器）
+            if pla_ns.weapon_stocks.get("anti_ship_missile", 0.0) <= 0:
+                continue
+            in_range = self._filter_range(pla_ns, roc_naval_targets)
+            if not in_range:
+                continue
+            target = self._select_target(pla_ns, in_range) or random.choice(in_range)
+            result = self.resolver.resolve(pla_ns, target, context)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self.units_in_combat_this_turn.add(pla_ns.unit_id)
+
+        # ── 5. PLA SUBMARINE 攻擊 ROC 水面/潛艦 ─────────────────────
+        roc_surface = [u for u in roc_naval_targets
+                       if u.unit_type in (UnitType.NAVAL, UnitType.SUBMARINE)]
+        for pla_sub in pla_combat_ships:
+            if pla_sub.unit_type != UnitType.SUBMARINE:
+                continue
+            if not pla_sub.is_combat_effective or pla_sub.primary_weapon_depleted:
+                continue
+            in_range = self._filter_range(pla_sub, roc_surface)
+            if not in_range:
+                continue
+            target = self._select_target(pla_sub, in_range) or random.choice(in_range)
+            result = self.resolver.resolve(pla_sub, target, context)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self.units_in_combat_this_turn.add(pla_sub.unit_id)
+
+        # ── 6. PLA CARRIER_GROUP 航母群出擊加成（被動，存入 engine）──
+        self._carrier_sortie_bonus = 0.0
+        for pla_cg in pla_combat_ships:
+            if pla_cg.unit_type != UnitType.CARRIER_GROUP or not pla_cg.is_combat_effective:
+                continue
+            cfg = self._get_pla_unit_config(pla_cg)
+            self._carrier_sortie_bonus += cfg.get("sortie_rate_bonus", 0.0)
+
+        # ── 7. PLA MINESWEEPER 清除灘頭地雷 ─────────────────────────
+        for pla_ms in pla_combat_ships:
+            if pla_ms.unit_type != UnitType.MINESWEEPER or not pla_ms.is_combat_effective:
+                continue
+            for terrain in self.terrains.values():
+                if terrain.terrain_type == "BEACH" and terrain.mine_density > 0:
+                    terrain.mine_density = max(0, terrain.mine_density - 5)
+            self.units_in_combat_this_turn.add(pla_ms.unit_id)
+
+        # ── 8. PLA 艦砲對陸（Naval Gunfire Support）─────────────────
+        # 當 transport 在搶灘或卸載時，近岸支援艦群對登陸區地面目標射擊
+        ngs_cfg = self.config.get("naval_gunfire_support", {})
+        if ngs_cfg.get("enabled", True):
+            ngs_dmg_range = ngs_cfg.get("damage_per_turn", [0.015, 0.040])
+            beachhead_regions = {
+                u.region for u in self.pla_units
+                if u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+                and u.is_active
+                and u.landing_phase in (LandingPhase.BEACH_ASSAULT, LandingPhase.CONSOLIDATING)
+            }
+            if beachhead_regions:
+                for pla_ns in pla_combat_ships:
+                    if pla_ns.unit_type != UnitType.NAVAL_SUPPORT:
+                        continue
+                    if not pla_ns.is_combat_effective:
+                        continue
+                    roc_gnd = [
+                        u for u in self.roc_units
+                        if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.ARTILLERY)
+                        and u.is_combat_effective
+                        and u.region in beachhead_regions
+                    ]
+                    if not roc_gnd:
+                        continue
+                    target = self._select_target(pla_ns, roc_gnd) or random.choice(roc_gnd)
+                    dmg = random.uniform(ngs_dmg_range[0], ngs_dmg_range[1])
+                    target.take_damage(dmg)
+                    self.combat_log.append({
+                        "combat_type": "NAVAL_GUNFIRE_SUPPORT",
+                        "turn": self.turn,
+                        "attacker_id": pla_ns.unit_id,
+                        "defender_id": target.unit_id,
+                        "attacker_damage": 0.0,
+                        "defender_damage": dmg,
+                        "summary": f"艦砲對陸: {pla_ns.name} → {target.name} | 損傷 {dmg*100:.1f}%",
+                    })
+
+        # ── 9. ROC NAVAL_MINELAYER 佈雷（原有邏輯保留）─────────────
+        for roc_ml in self.roc_units:
+            if roc_ml.unit_type != UnitType.NAVAL_MINELAYER or not roc_ml.is_combat_effective:
+                continue
+            if roc_ml.primary_weapon_depleted:
+                continue
+            roc_ml.deplete_weapon("mines", 0.05)
+            roc_ml.sync_ammo_from_stocks()
+            for key, terrain in self.terrains.items():
+                if terrain.terrain_type == "BEACH":
+                    terrain.mine_density = min(100, terrain.mine_density + 2)
+
+    def _execute_airborne_phase(self, context: dict):
+        drop_rate = self.airborne_cfg.get("drop_success_rate", 0.70)
+        scatter_dmg = self.airborne_cfg.get("drop_scatter_damage", 0.10)
+        ad_bonus = self.airborne_cfg.get("ad_interception_bonus", 0.20)
+
+        weather_mods = context.get("weather_mods", {})
+        air_sortie = weather_mods.get("air_sortie_mult", 1.0)
+
+        for pla_unit in self.pla_units:
+            cfg = self._get_pla_unit_config(pla_unit)
+            if not cfg.get("is_airborne", False):
+                continue
+            if pla_unit.landing_phase != LandingPhase.AT_SEA:
+                continue
+            if not pla_unit.is_active:
+                continue
+
+            # Weather affects airborne ops
+            if air_sortie < 0.3:
+                continue  # Too bad to drop
+
+            ad_count = sum(1 for u in self.roc_units
+                          if u.unit_type == UnitType.AIR_DEFENSE and u.is_combat_effective)
+            effective_rate = max(0.1, drop_rate - ad_count * ad_bonus)
+
+            if random.random() < effective_rate:
+                pla_unit.take_damage(scatter_dmg * random.uniform(0.5, 1.5))
+                pla_unit.landing_phase = LandingPhase.ESTABLISHED
+                self.events.append({
+                    "turn": self.turn, "type": "AIRBORNE",
+                    "message": f"{pla_unit.name} 空降成功! (成功率 {effective_rate:.0%})"
+                })
+            else:
+                pla_unit.take_damage(0.3 + random.uniform(0, 0.2))
+                pla_unit.landing_phase = LandingPhase.ESTABLISHED
+                self.events.append({
+                    "turn": self.turn, "type": "AIRBORNE",
+                    "message": f"{pla_unit.name} 空降遭攔截! 重大損失 (成功率 {effective_rate:.0%})"
+                })
+
+    def _execute_air_phase(self, context: dict):
+        sortie_rate = self.air_cfg.get("sortie_rate", 0.6)
+        # 航母群加成（由 _execute_naval_phase 計算後存入 self._carrier_sortie_bonus）
+        sortie_rate = min(1.0, sortie_rate + self._carrier_sortie_bonus)
+        weather_mods = context.get("weather_mods", {})
+        air_sortie_mult = weather_mods.get("air_sortie_mult", 1.0)
+        # 事件效果：機場被打/電網被炸等影響 ROC 出擊率
+        event_effects = context.get("event_effects", {})
+        sortie_rate *= event_effects.get("roc_air_sortie_mult", 1.0)
+        # 燃油儲備不足時空軍出擊率衰減
+        sortie_rate *= self._get_fuel_air_mult()
+
+        # ROC air defense vs PLA air
+        # roc_air_defense_strength_mult 透過 _sync_event_to_modifiers 合入 USSupportModifier
+        for roc_ad in [u for u in self.roc_units
+                       if u.unit_type == UnitType.AIR_DEFENSE and u.is_combat_effective]:
+            pla_air = [u for u in self.pla_units
+                       if u.unit_type == UnitType.AIR and u.is_combat_effective]
+            if pla_air:
+                target = self._select_target(roc_ad, pla_air) or random.choice(pla_air)
+                result = self.resolver.resolve(roc_ad, target, context)
+                _rd = result.to_dict()
+                self.combat_log.append(_rd)
+                self._turn_combat_log.append(_rd)
+            self._consume_ammo(roc_ad)
+
+        # PLA air-to-ground strikes（相位感知目標優先順序）
+        # 確認登陸狀態
+        landing_regions = {
+            u.region for u in self.pla_units
+            if u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+            and u.is_active
+            and u.landing_phase in (LandingPhase.AT_SEA, LandingPhase.BEACH_ASSAULT)
+        }
+        established_regions = {
+            u.region for u in self.pla_units
+            if self._is_on_island(u) and u.landing_phase == LandingPhase.ESTABLISHED
+        }
+        ad_suppression = sum(
+            1 for u in self.roc_units
+            if u.unit_type == UnitType.AIR_DEFENSE and u.is_combat_effective
+        ) * 0.15
+
+        for pla_air in [u for u in self.pla_units
+                        if u.unit_type == UnitType.AIR and u.is_combat_effective]:
+            if random.random() > sortie_rate * air_sortie_mult:
+                continue
+
+            # ── 登陸前：優先打登陸區地面守備（軟化灘頭）──
+            if landing_regions:
+                priority = [
+                    u for u in self.roc_units
+                    if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.ARTILLERY)
+                    and u.is_combat_effective
+                    and u.region in landing_regions
+                ]
+                fallback = [
+                    u for u in self.roc_units
+                    if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.ARTILLERY,
+                                       UnitType.AIR_DEFENSE)
+                    and u.is_combat_effective
+                ]
+                roc_ground = priority or fallback
+
+            # ── 登陸後：優先打 ROC 砲兵（反砲兵），其次裝甲（反坦克）──
+            elif established_regions:
+                priority = [
+                    u for u in self.roc_units
+                    if u.unit_type == UnitType.ARTILLERY and u.is_combat_effective
+                ]
+                fallback = [
+                    u for u in self.roc_units
+                    if u.unit_type in (UnitType.ARMORED, UnitType.GROUND, UnitType.AIR_DEFENSE)
+                    and u.is_combat_effective
+                ]
+                roc_ground = priority or fallback
+
+            # ── 無明確登陸行動：一般對地支援 ──
+            else:
+                roc_ground = [
+                    u for u in self.roc_units
+                    if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.ARTILLERY,
+                                       UnitType.AIR_DEFENSE)
+                    and u.is_combat_effective
+                ]
+
+            if not roc_ground:
+                continue
+
+            target = self._select_target(pla_air, roc_ground) or random.choice(roc_ground)
+            ctx = {**context, "air_defense_suppression": min(0.8, ad_suppression)}
+            result = self.resolver.resolve(pla_air, target, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self._consume_ammo(pla_air)
+
+    def _execute_transport_phase(self, context: dict):
+        capacity = self.amphi_cfg.get("transport_capacity_per_turn", 2)
+        transported = 0
+
+        amph_progress = any(
+            u.landing_phase in (LandingPhase.CONSOLIDATING, LandingPhase.ESTABLISHED)
+            for u in self.pla_units if u.unit_type == UnitType.AMPHIBIOUS
+        )
+        if not amph_progress:
+            return
+
+        for pla_unit in self.transport_queue[:]:
+            if transported >= capacity:
+                break
+            if not pla_unit.is_active or pla_unit.landing_phase != LandingPhase.AT_SEA:
+                continue
+
+            pla_unit.landing_phase = LandingPhase.BEACH_ASSAULT
+            transported += 1
+            self.transport_queue.remove(pla_unit)
+            self.events.append({
+                "turn": self.turn, "type": "TRANSPORT",
+                "message": f"{pla_unit.name} 開始登島搶灘"
+            })
+
+    def _execute_amphibious_phase(self, context: dict):
+        for pla_amph in [u for u in self.pla_units
+                         if u.unit_type == UnitType.AMPHIBIOUS and u.is_combat_effective]:
+            if pla_amph.landing_phase == LandingPhase.NONE:
+                continue
+
+            defenders = [u for u in self.roc_units
+                         if u.region == pla_amph.region and u.is_combat_effective]
+            defender = defenders[0] if defenders else None
+            if not defender:
+                active_roc = [u for u in self.roc_units if u.is_active]
+                defender = self._select_target(pla_amph, active_roc) if active_roc else None
+            if not defender:
+                continue
+
+            beach_terrain = self.terrains.get(f"{pla_amph.region}_BEACH")
+            season_mods = self._get_season_modifiers()
+            ctx = {
+                **context,
+                "mine_density": beach_terrain.mine_density if beach_terrain else 0,
+                "consolidation_turns": pla_amph.turns_in_combat,
+                "landing_difficulty_mult": season_mods.get("landing_difficulty_mult", 1.0),
+            }
+            result = self.resolver.resolve(pla_amph, defender, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self._consume_ammo(pla_amph)
+            self._consume_ammo(defender)
+
+            effects = result.special_effects or {}
+            if effects.get("phase_advance"):
+                next_phase = effects.get("next_phase", "")
+                if next_phase and hasattr(LandingPhase, next_phase):
+                    pla_amph.landing_phase = LandingPhase(next_phase)
+                    self.events.append({
+                        "turn": self.turn, "type": "PHASE_CHANGE",
+                        "message": f"{pla_amph.name} 進入 {next_phase} 階段"
+                    })
+
+    def _execute_ground_phase(self, context: dict):
+        """Ground combat. AMPHIBIOUS (ESTABLISHED) now participates."""
+        roc_ground = [u for u in self.roc_units
+                      if u.unit_type in (UnitType.GROUND, UnitType.ARMORED) and u.is_combat_effective]
+
+        # FIX: Include AMPHIBIOUS in ground combat after ESTABLISHED
+        pla_ground = [u for u in self.pla_units
+                      if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS)
+                      and u.is_combat_effective
+                      and self._is_on_island(u)]
+
+        for pla_unit in pla_ground:
+            matched = [u for u in roc_ground if u.region == pla_unit.region]
+            if not matched:
+                # 只找鄰接 region（不是全台）；代表後方增援需要時間進入
+                adj = self._REGION_ADJACENCY.get(pla_unit.region, set())
+                matched = [u for u in roc_ground if u.region in adj]
+            if not matched:
+                # 真的沒有接觸 → PLA 自由推進，本回合不計地面戰損
+                continue
+            defender = self._select_target(pla_unit, matched) or random.choice(matched)
+            terrain = self.terrains.get(pla_unit.region)
+            t_cfg = self.terrain_config.get("regions", {}).get(pla_unit.region, {})
+            ctx = {
+                **context,
+                "terrain_type": terrain.terrain_type if terrain else "PLAIN",
+                "terrain_defense": t_cfg.get("defense_multiplier", 1.0),
+            }
+            result = self.resolver.resolve(pla_unit, defender, ctx)
+            _rd = result.to_dict()
+            self.combat_log.append(_rd)
+            self._turn_combat_log.append(_rd)
+            self._consume_ammo(pla_unit)
+            self._consume_ammo(defender)
+
+        # ROC 砲兵射擊（加地理限制：只打同 region 或鄰接 region 的 PLA）
+        for roc_arty in [u for u in self.roc_units
+                         if u.unit_type == UnitType.ARTILLERY and u.is_combat_effective]:
+            arty_reach = {roc_arty.region} | self._REGION_ADJACENCY.get(roc_arty.region, set())
+            pla_targets = [
+                u for u in self.pla_units
+                if u.is_combat_effective
+                and self._is_on_island(u)
+                and u.unit_type != UnitType.MISSILE
+                and u.region in arty_reach
+            ]
+            if pla_targets:
+                target = self._select_target(roc_arty, pla_targets) or random.choice(pla_targets)
+                result = self.resolver.resolve(roc_arty, target, context)
+                _rd = result.to_dict()
+                self.combat_log.append(_rd)
+                self._turn_combat_log.append(_rd)
+            self._consume_ammo(roc_arty)
+
+    def _execute_mine_checks(self, context: dict):
+        mine_factor = self._get_mine_surprise_factor()  # 奇襲時地雷反應遲緩
+        for pla_unit in self.pla_units:
+            if not pla_unit.is_active:
+                continue
+            if pla_unit.landing_phase != LandingPhase.BEACH_ASSAULT:
+                continue
+            beach_key = f"{pla_unit.region}_BEACH"
+            terrain = self.terrains.get(beach_key)
+            # 奇襲因子：降低地雷觸發機率（乘在 check_trigger 隨機值上）
+            if terrain and random.random() < mine_factor and self.minefield_mgr.check_trigger(terrain, pla_unit):
+                mine_result = self.minefield_mgr.trigger_mine(terrain, pla_unit)
+                pla_unit.take_damage(mine_result["damage"])
+                self.events.append({
+                    "turn": self.turn, "type": "MINE",
+                    "message": f"{pla_unit.name} 觸雷! 損傷 {mine_result['damage']:.1%}"
+                })
+
+    def _spawn_landing_units(self, transport: Unit) -> list[Unit]:
+        """依運輸群剩餘戰力從 landing_unit_templates 生成旅級登陸部隊。"""
+        templates = self.oob_config.get("landing_unit_templates", [])
+        strength = transport.strength
+        t_type = transport.unit_type.value
+
+        if strength >= 0.8:
+            max_brigades = 3
+        elif strength >= 0.5:
+            max_brigades = 2
+        elif strength >= 0.2:
+            max_brigades = 1
+        else:
+            return []  # 損失慘重，無法卸載
+
+        # 只剩1個旅時戰力打折
+        strength_factor = 0.7 if max_brigades == 1 else 1.0
+
+        spawned = []
+        for tmpl in templates:
+            if len(spawned) >= max_brigades:
+                break
+            if t_type not in tmpl.get("spawn_from", []):
+                continue
+
+            u = Unit(
+                name=f"{tmpl['name']} (T{self.turn})",
+                side=Side.PLA,
+                unit_type=UnitType(tmpl["unit_type"]),
+                echelon=Echelon(tmpl["echelon"]),
+                region=transport.region,
+                strength=tmpl.get("strength", 0.8) * strength_factor,
+                firepower=tmpl.get("firepower", 0.7),
+                defense=tmpl.get("defense", 0.5),
+                morale=tmpl.get("morale", 0.85),
+                ammo=1.0,
+                landing_phase=LandingPhase.ESTABLISHED,
+                latitude=transport.latitude,
+                longitude=transport.longitude,
+            )
+            stocks = self.weapon_stocks_default.get(tmpl["unit_type"], {})
+            u.weapon_stocks = {k: v for k, v in stocks.items() if isinstance(v, (int, float))}
+            # 繼承運輸艦的灘頭 sub_region（供日誌與未來地圖路由使用）
+            u._beach_sub_region = getattr(transport, "_beach_sub_region", None)
+            spawned.append(u)
+
+        return spawned
+
+    def _advance_transported_units(self):
+        consol_turns = self.strategy_params.get("amphibious", {}).get(
+            "consolidation_turns_needed",
+            self.amphi_cfg.get("consolidation_turns_needed", 3)
+        )
+
+        # ── 舊邏輯：requires_transport / is_airborne ──
+        for pla_unit in self.pla_units:
+            if not pla_unit.is_active:
+                continue
+            cfg = self._get_pla_unit_config(pla_unit)
+            if not cfg.get("requires_transport", False) and not cfg.get("is_airborne", False):
+                continue
+            if pla_unit.landing_phase == LandingPhase.BEACH_ASSAULT:
+                pla_unit.turns_in_combat += 1
+                if pla_unit.turns_in_combat >= 2:
+                    pla_unit.landing_phase = LandingPhase.CONSOLIDATING
+                    pla_unit.turns_in_combat = 0
+            elif pla_unit.landing_phase == LandingPhase.CONSOLIDATING:
+                pla_unit.turns_in_combat += 1
+                if pla_unit.turns_in_combat >= consol_turns:
+                    pla_unit.landing_phase = LandingPhase.ESTABLISHED
+                    pla_unit.turns_in_combat = 0
+                    self.events.append({
+                        "turn": self.turn, "type": "PHASE_CHANGE",
+                        "message": f"{pla_unit.name} 灘頭鞏固完成，進入 ESTABLISHED"
+                    })
+
+        # ── 新邏輯：TRANSPORT_HEAVY / TRANSPORT_RORO 推進 + 登陸部隊生成 ──
+        new_units: list[Unit] = []
+        for pla_unit in list(self.pla_units):
+            if not pla_unit.is_active:
+                continue
+            if pla_unit.unit_type not in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO):
+                continue
+
+            if pla_unit.landing_phase == LandingPhase.AT_SEA:
+                # 使用獨立計數器，避免與 combat_resolver 的 turns_in_combat 衝突
+                pla_unit._phase_turns = getattr(pla_unit, "_phase_turns", 0) + 1
+                if pla_unit._phase_turns >= 2:
+                    pla_unit.landing_phase = LandingPhase.BEACH_ASSAULT
+                    pla_unit._phase_turns = 0
+                    # 指派登陸灘頭 sub_region（根據 sea_approaches）
+                    beaches = self._sea_approach_beaches.get(pla_unit.region, [])
+                    if beaches:
+                        import random as _rnd
+                        pla_unit._beach_sub_region = _rnd.choice(beaches)
+                    else:
+                        pla_unit._beach_sub_region = None
+                    beach_label = getattr(pla_unit, "_beach_sub_region", None) or pla_unit.region
+                    self.events.append({
+                        "turn": self.turn, "type": "PHASE_CHANGE",
+                        "message": f"{pla_unit.name} 開始搶灘卸載（灘頭：{beach_label}）"
+                    })
+
+            elif pla_unit.landing_phase == LandingPhase.BEACH_ASSAULT:
+                # 搶灘 3 回合後進入鞏固，同時生成登陸旅
+                pla_unit._phase_turns = getattr(pla_unit, "_phase_turns", 0) + 1
+                if pla_unit._phase_turns >= 3:
+                    pla_unit.landing_phase = LandingPhase.CONSOLIDATING
+                    pla_unit._phase_turns = 0
+                    spawned = self._spawn_landing_units(pla_unit)
+                    new_units.extend(spawned)
+                    n = len(spawned)
+                    self.events.append({
+                        "turn": self.turn, "type": "LANDING_SPAWN",
+                        "message": (
+                            f"{pla_unit.name} 完成卸載，生成 {n} 個旅"
+                            if n else f"{pla_unit.name} 損失過重，無法卸載部隊"
+                        )
+                    })
+                    for u in spawned:
+                        beach = getattr(u, "_beach_sub_region", None) or u.region
+                        self.events.append({
+                            "turn": self.turn, "type": "UNIT_SPAWN",
+                            "message": f"  → {u.name} 於 {beach} 展開 (strength={u.strength:.2f})"
+                        })
+
+        # 把新生成的旅加入 pla_units（迴圈結束後才加，避免迭代器問題）
+        self.pla_units.extend(new_units)
+
+        # ── 後續波次（Follow-on Waves）────────────────────────────────────────
+        # 參考：73集團軍兵力限制，海峽渡海能力，每次衰減代表損耗與對方持續攔截
+        max_waves   = self.amphi_cfg.get("max_landing_waves", 2) + self._get_pla_leadership_wave_bonus()
+        wave_gap    = self.amphi_cfg.get("follow_on_wave_interval", 8)   # 回合數
+        str_factor  = self.amphi_cfg.get("follow_on_strength_factor", 0.60)
+
+        for pla_unit in self.pla_units:
+            if not pla_unit.is_active:
+                continue
+            if pla_unit.unit_type not in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO):
+                continue
+            if pla_unit.landing_phase != LandingPhase.CONSOLIDATING:
+                continue
+
+            waves_done = getattr(pla_unit, "_waves_completed", 1)  # 預設已完成1波
+            if waves_done >= max_waves:
+                continue  # 已達最大波次上限
+
+            # 在 CONSOLIDATING 狀態等待 wave_gap 回合後出發第二波
+            pla_unit._consol_turns = getattr(pla_unit, "_consol_turns", 0) + 1
+            if pla_unit._consol_turns >= wave_gap:
+                # 檢查運力是否還夠（strength < 0.2 等同沉沒）
+                if pla_unit.strength < 0.20:
+                    continue
+                # 重設狀態，準備下一波
+                pla_unit.strength *= str_factor
+                pla_unit.landing_phase = LandingPhase.AT_SEA
+                pla_unit._phase_turns = 0
+                pla_unit._consol_turns = 0
+                pla_unit._waves_completed = waves_done + 1
+                self.events.append({
+                    "turn": self.turn, "type": "FOLLOW_ON_WAVE",
+                    "message": (
+                        f"{pla_unit.name} 第 {waves_done + 1} 波次出發"
+                        f"（運力 {pla_unit.strength:.2f}）"
+                    )
+                })
+
+    def _end_of_turn_upkeep(self, context: dict):
+        event_effects = context.get("event_effects", {})
+
+        # 事件效果：彈藥補給乘數（影響被動消耗）與士氣乘數
+        roc_ammo_mult  = event_effects.get("roc_ammo_supply_mult", 1.0)
+        pla_supply_mult = event_effects.get("pla_supply_mult", 1.0)
+        roc_morale_mult = event_effects.get("roc_morale_mult", 1.0)
+        # pla_ammo_supply_today=0.0 → 本回合 PLA 彈藥補給被截斷
+        pla_ammo_today  = event_effects.get("pla_ammo_supply_today", 1.0)
+
+        # ── 補給因子計算 ────────────────────────────────────────────────────
+        supply_cfg = self.config.get("supply", {})
+
+        # ROC 補給因子：港口（基隆+高雄）× 0.6 + 機場（清泉崗）× 0.4
+        port_hp_avg = (
+            self.facility_manager.get_hp("port_keelung") +
+            self.facility_manager.get_hp("port_kaohsiung")
+        ) / 2.0
+        airfield_hp = self.facility_manager.get_hp("airfield_ccg")
+        roc_port_w  = supply_cfg.get("roc_port_weight", 0.60)
+        roc_air_w   = supply_cfg.get("roc_airfield_weight", 0.40)
+        roc_supply_factor = port_hp_avg * roc_port_w + airfield_hp * roc_air_w
+        roc_base_resupply = supply_cfg.get("roc_base_resupply_rate", 0.010)
+        roc_resupply_cap  = supply_cfg.get("roc_resupply_cap", 0.90)
+        roc_resupply_amt  = roc_base_resupply * roc_supply_factor * roc_ammo_mult
+
+        # PLA 補給因子：AT_SEA 運輸艦全值計入，CONSOLIDATING（灘頭卸載中）折半
+        all_transports = [
+            u for u in self.pla_units
+            if u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)
+        ]
+        if all_transports:
+            pla_transport_score = sum(
+                1.0 if (u.is_active and not u.is_destroyed and u.landing_phase == LandingPhase.AT_SEA)
+                else 0.5 if (u.is_active and not u.is_destroyed and u.landing_phase == LandingPhase.CONSOLIDATING)
+                else 0.0
+                for u in all_transports
+            )
+            pla_transport_factor = pla_transport_score / len(all_transports)
+        else:
+            pla_transport_factor = 0.0
+        pla_base_resupply = supply_cfg.get("pla_base_resupply_rate", 0.008)
+        pla_resupply_cap  = supply_cfg.get("pla_resupply_cap", 0.85)
+        # pla_ammo_today=0 表示補給線被截斷（事件驅動）
+        # 國際制裁額外削減 PLA 補給
+        sanction_supply = self._get_sanction_supply_mult()
+        pla_resupply_amt  = pla_base_resupply * pla_transport_factor * pla_supply_mult * pla_ammo_today * sanction_supply
+
+        for u in self.roc_units + self.pla_units:
+            if not u.is_active or u.is_destroyed:
+                continue
+
+            in_combat = u.unit_id in self.units_in_combat_this_turn
+
+            if not in_combat:
+                # 彈藥被動消耗（ROC 受補給事件影響；PLA 受補給截斷影響）
+                if u.side.value == "ROC":
+                    effective_drain = self.passive_drain * (2.0 - roc_ammo_mult)
+                else:
+                    effective_drain = self.passive_drain * (2.0 - pla_supply_mult) * pla_ammo_today
+                u.ammo = max(0, u.ammo - max(0, effective_drain))
+                u.recover_morale()
+
+            # ── 主動補給（非參戰部隊） ────────────────────────────────────
+            if not in_combat:
+                if u.side.value == "ROC" and u.ammo < roc_resupply_cap:
+                    u.ammo = min(roc_resupply_cap, u.ammo + roc_resupply_amt)
+                    # weapon_stocks 也按比例補充（上限 1.0）
+                    for wk in u.weapon_stocks:
+                        u.weapon_stocks[wk] = min(1.0, u.weapon_stocks[wk] + roc_resupply_amt * 0.5)
+                elif u.side.value == "PLA" and u.ammo < pla_resupply_cap:
+                    # PLA 只對 ESTABLISHED 地面部隊補給（運輸艦本身不需要）
+                    if u.unit_type not in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO):
+                        u.ammo = min(pla_resupply_cap, u.ammo + pla_resupply_amt)
+                        for wk in u.weapon_stocks:
+                            u.weapon_stocks[wk] = min(1.0, u.weapon_stocks[wk] + pla_resupply_amt * 0.5)
+
+            # roc_morale_mult 由 MoraleModifier 讀 event_effects 套用，不直接改 unit.morale
+
+            if u.is_destroyed and u.is_active:
+                u.is_active = False
+                self.events.append({
+                    "turn": self.turn, "type": "DESTROYED",
+                    "message": f"{u.name} ({u.side.value}) 被殲滅"
+                })
+
+        # 設施：本回合打擊結果寫入，然後修復
+        self.facility_manager.apply_strike_results(self._turn_combat_log, self.turn)
+        self.facility_manager.tick_repair()
+
+    # ── Weather ────────────────────────────────────────────────────────────
+
+    def _resolve_weather(self) -> str:
+        # 動態颱風路徑已在 _resolve_typhoon_path 設定天氣，此處只處理隨機天氣
+        tp_cfg = getattr(self.scenario.events, "typhoon_path", None)
+        if tp_cfg is not None and tp_cfg.enabled:
+            # typhoon_path 模式：天氣由路徑系統管理；非颱風時正常隨機
+            if self._typhoon_path_active:
+                return self.current_weather  # 已由 _resolve_typhoon_path 設定
+            # 颱風路徑未啟動時正常天氣變化
+            weather = self.scenario.environment.weather_initial.value
+            if self.turn > 1 and random.random() < 0.1:
+                weather = random.choice(["CLEAR", "CLOUDY", "RAIN", "CLEAR", "CLEAR"])
+            return weather
+
+        # 原有隨機天氣邏輯
+        weather = self.scenario.environment.weather_initial.value
+        if self.turn > 1 and random.random() < 0.1:
+            weather = random.choice(["CLEAR", "CLOUDY", "RAIN", "CLEAR", "CLEAR"])
+        season_mods = self._get_season_modifiers()
+        typhoon_scale = season_mods.get("typhoon_scale", 1.0)
+        if (self.scenario.events.typhoon_probability > 0
+                and random.random() < self.scenario.events.typhoon_probability * 0.05 * typhoon_scale):
+            weather = "TYPHOON"
+            self.events.append({
+                "turn": self.turn, "type": "WEATHER",
+                "message": "颱風來襲! 所有空中與海上作業暫停"
+            })
+        return weather
+
+    # ── Victory check ──────────────────────────────────────────────────────
+
+    def _check_outcome(self) -> Optional[dict]:
+        conditions = self.victory_config.get("conditions", {})
+
+        roc_alive = [u for u in self.roc_units if u.is_active and not u.is_destroyed]
+        pla_alive = [u for u in self.pla_units if u.is_active and not u.is_destroyed]
+
+        # ── 島上戰力：僅計算 PLA 已 ESTABLISHED 的地面部隊 ──────────────────
+        _ground_types = (UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS,
+                         UnitType.ARTILLERY, UnitType.ROCKET_ARTILLERY)
+        pla_island = [u for u in pla_alive
+                      if u.unit_type in _ground_types
+                      and u.landing_phase == LandingPhase.ESTABLISHED]
+        pla_island_str  = sum(u.effective_strength for u in pla_island)
+        pla_island_count = len(pla_island)
+
+        roc_total_str = sum(u.effective_strength for u in roc_alive)
+
+        # ── 1. 殲滅條件（annihilation）──────────────────────────────────────
+        # PLA 以「島上地面部隊」計算，避免把艦艇/大陸部隊算進去
+        ann = conditions.get("annihilation", {})
+        if ann.get("enabled", True):
+            threshold = ann.get("threshold", 0.10)
+            # PLA 島上部隊已全數清除 → ROC 防禦成功
+            if pla_island_count > 0 and pla_island_str < threshold:
+                return {"outcome": "ROC_WIN", "reason": "PLA 島上部隊殲滅"}
+            # ROC 全體戰力崩潰
+            if roc_total_str < threshold:
+                return {"outcome": "PLA_WIN", "reason": "ROC 兵力殲滅"}
+
+        # ── 2. 首都淪陷（capital_fall）——比一般灘頭更嚴重，優先判定 ──────────
+        cf = conditions.get("capital_fall", {})
+        if cf.get("enabled", True):
+            capital_region = cf.get("capital_region", "NORTH")
+            min_str = cf.get("min_strength", 1.20)
+            min_units_cf = cf.get("min_units", 2)
+            min_days_cf = cf.get("min_days", 5)
+            pla_capital = [u for u in pla_island if u.region == capital_region]
+            pla_capital_str = sum(u.effective_strength for u in pla_capital)
+            if (self.day >= min_days_cf
+                    and len(pla_capital) >= min_units_cf
+                    and pla_capital_str >= min_str):
+                return {"outcome": "PLA_WIN",
+                        "reason": f"首都區域（{capital_region}）淪陷，PLA {len(pla_capital)} 個旅，戰力 {pla_capital_str:.2f}"}
+
+        # ── 3. 灘頭建立（beachhead_secured）────────────────────────────────
+        # PLA 在島上站穩腳跟（首都以外地區亦可）
+        bh = conditions.get("beachhead_secured", {})
+        if bh.get("enabled", True):
+            min_units = bh.get("min_units", 3)
+            min_strength = bh.get("min_strength", 1.50)
+            min_days_bh = bh.get("min_days", 7)
+            if (self.day >= min_days_bh
+                    and pla_island_count >= min_units
+                    and pla_island_str >= min_strength):
+                return {"outcome": "PLA_WIN",
+                        "reason": f"PLA 灘頭建立（{pla_island_count} 個旅，戰力 {pla_island_str:.2f}）"}
+
+        # ── 4. ROC 士氣崩潰（morale_collapse）──────────────────────────────
+        mc = conditions.get("morale_collapse", {})
+        if mc.get("enabled", True) and roc_alive:
+            threshold = mc.get("threshold", 0.15)
+            avg_morale = sum(u.morale for u in roc_alive) / len(roc_alive)
+            if avg_morale < threshold:
+                return {"outcome": "PLA_WIN", "reason": "ROC 士氣崩潰"}
+
+        # ── 4. 補給崩潰（supply_collapse）──────────────────────────────────
+        sc = conditions.get("supply_collapse", {})
+        if sc.get("enabled", True):
+            threshold = sc.get("threshold", 0.05)
+            if roc_alive:
+                avg_roc_ammo = sum(u.ammo for u in roc_alive) / len(roc_alive)
+                if avg_roc_ammo < threshold:
+                    return {"outcome": "PLA_WIN", "reason": "ROC 補給崩潰"}
+            # PLA 補給崩潰（對稱條件）
+            pla_threshold = sc.get("pla_threshold", threshold)
+            if pla_alive:
+                avg_pla_ammo = sum(u.ammo for u in pla_alive) / len(pla_alive)
+                if avg_pla_ammo < pla_threshold:
+                    return {"outcome": "ROC_WIN", "reason": "PLA 補給耗盡，無力維持作戰"}
+
+        # ── 5. 封鎖民心崩潰（blockade_collapse）────────────────────────────
+        # 僅在 BLOCKADE 策略下：封鎖時間夠長 + 足夠封鎖事件觸發 → 民心/經濟崩潰
+        bc = conditions.get("blockade_collapse", {})
+        pla_strategy = getattr(
+            getattr(self.scenario, "pla_initial", None), "strategy", ""
+        )
+        pla_strategy_val = pla_strategy.value if hasattr(pla_strategy, "value") else str(pla_strategy)
+        if bc.get("enabled", True) and pla_strategy_val == "BLOCKADE":
+            min_days = bc.get("min_days", 30)
+            req_events = bc.get("required_blockade_events", 2)
+            blockade_cats = {"blockade", "social"}
+            triggered_bc = sum(
+                1 for eid in self.event_engine.triggered_ids
+                if self.event_engine._event_defs.get(eid, {}).get("category") in blockade_cats
+            )
+            if self.day >= min_days and triggered_bc >= req_events:
+                return {"outcome": "PLA_WIN",
+                        "reason": f"封鎖 {self.day} 天，民心經濟崩潰（觸發 {triggered_bc} 項封鎖事件）"}
+
+        # ── NEW 6a. 斬首政治崩潰（political_collapse）─────────────────────
+        pc = conditions.get("political_collapse", {})
+        if pc.get("enabled", True) and self._decap_political_collapse:
+            return {
+                "outcome": "POLITICAL_COLLAPSE",
+                "reason": f"斬首作戰完成：指揮瓦解分數 {self._decap_disruption_score:.3f}，政治指揮鏈中斷"
+            }
+
+        # ── NEW 6b. 封鎖能源耗盡（economic_surrender）───────────────────
+        es = conditions.get("economic_surrender", {})
+        if es.get("enabled", True) and pla_strategy_val == "BLOCKADE":
+            energy_threshold = es.get("energy_days_threshold", 0)
+            morale_check = es.get("morale_check_threshold", 0.30)
+            if self._energy_reserve_days <= energy_threshold and roc_alive:
+                avg_morale = sum(u.morale for u in roc_alive) / len(roc_alive)
+                if avg_morale < morale_check:
+                    return {
+                        "outcome": "ECONOMIC_SURRENDER",
+                        "reason": f"能源耗盡（儲備 {self._energy_reserve_days:.1f} 天），政府接受停火談判"
+                    }
+
+        # ── NEW 6c. 核威懾停火（nuclear_coercion）────────────────────────
+        nc = conditions.get("nuclear_coercion", {})
+        if (nc.get("enabled", True) and self._nuclear_triggered
+                and self._nuclear_ceasefire_countdown <= 0):
+            pla_threshold = nc.get("pla_advantage_threshold", 0.50)
+            if pla_island_str > 0:
+                pla_total_str_check = sum(u.effective_strength for u in pla_alive if self._is_on_island(u))
+                advantage = pla_total_str_check / max(0.01, roc_total_str)
+            else:
+                advantage = 0.0
+            return {
+                "outcome": "NUCLEAR_COERCION",
+                "reason": f"核打擊後停火（PLA 島上優勢比 {advantage:.2f}）"
+            }
+
+        # ── 7. 南北對峙（north_south_stalemate）────────────────────────────
+        # PLA 控制北部 + ROC 在南部仍有戰力 → 分治僵局
+        ns = conditions.get("north_south_stalemate", {})
+        if ns.get("enabled", True):
+            pla_north_min = ns.get("pla_north_min_strength", 1.50)
+            roc_south_min = ns.get("roc_south_min_strength", 0.80)
+            min_days_ns   = ns.get("min_days", 14)
+            north_region  = ns.get("pla_region", "NORTH")
+            south_regions = ns.get("roc_regions", ["SOUTH", "CENTRAL"])
+
+            pla_north_str = sum(u.effective_strength for u in pla_island
+                                if u.region == north_region)
+            roc_south_str = sum(u.effective_strength for u in roc_alive
+                                if u.region in south_regions)
+            if (self.day >= min_days_ns
+                    and pla_north_str >= pla_north_min
+                    and roc_south_str >= roc_south_min):
+                return {"outcome": "STALEMATE",
+                        "reason": f"南北對峙（PLA 北部戰力 {pla_north_str:.2f}，ROC 南部殘存 {roc_south_str:.2f}）"}
+
+        # ── 8. 防禦成功（time_exhaustion）───────────────────────────────────
+        # 以「PLA 島上戰力 vs ROC 總戰力」判斷，排除艦艇干擾
+        te = conditions.get("time_exhaustion", {})
+        if te.get("enabled", True):
+            max_days = te.get("max_days", 30)
+            ratio = te.get("roc_advantage_ratio", 0.5)
+            # pla_island_str 為 0 代表從未登陸或已清除，ROC 防禦成功更明確
+            if self.day >= max_days:
+                if pla_island_str == 0 or roc_total_str > pla_island_str * (1.0 / ratio):
+                    return {"outcome": "ROC_WIN", "reason": f"成功防禦 {self.day} 天"}
+
+        return None
+
+    # ── New Systems ────────────────────────────────────────────────────────
+
+    def _haversine_km(self, lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+        """Haversine 公式計算兩點間距離（km）。"""
+        import math
+        R = 6371.0
+        dlat = math.radians(lat2 - lat1)
+        dlon = math.radians(lon2 - lon1)
+        a = (math.sin(dlat / 2) ** 2
+             + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2))
+             * math.sin(dlon / 2) ** 2)
+        return R * 2 * math.asin(math.sqrt(max(0.0, a)))
+
+    def _resolve_typhoon_path(self):
+        """動態颱風路徑：移動颱風位置，計算各區影響，更新 EVT_TYPHOON_PERSIST。"""
+        import math
+        tp_cfg = getattr(self.scenario.events, "typhoon_path", None)
+        if tp_cfg is None or not tp_cfg.enabled:
+            return
+
+        # 已消散，不再觸發
+        if self._typhoon_path_done:
+            return
+
+        # 尚未到達觸發天
+        trigger_turn = tp_cfg.trigger_day * self.turns_per_day
+        if self.turn < trigger_turn:
+            return
+
+        # 首次觸發：初始化颱風
+        if not self._typhoon_path_active and self._typhoon_turns_remaining == 0:
+            self._typhoon_path_active = True
+            self._typhoon_center = (tp_cfg.entry_lat, tp_cfg.entry_lon)
+            self._typhoon_turns_remaining = tp_cfg.duration_days * self.turns_per_day
+            self._typhoon_intensity = tp_cfg.intensity
+            self._typhoon_radius_km = tp_cfg.radius_km
+            rad = math.radians(tp_cfg.direction_deg)
+            km_per_deg_lat = 111.0
+            km_per_deg_lon = 111.0 * math.cos(math.radians(tp_cfg.entry_lat))
+            spd = tp_cfg.speed_km_per_turn
+            # 0°=北(lat+), 90°=東(lon+), 180°=南(lat-), 270°=西(lon-)
+            self._typhoon_dlat = spd * math.cos(rad) / km_per_deg_lat
+            self._typhoon_dlon = spd * math.sin(rad) / km_per_deg_lon
+            self.events.append({
+                "turn": self.turn, "type": "TYPHOON_PATH",
+                "message": (f"颱風生成：({tp_cfg.entry_lat:.1f}°N, {tp_cfg.entry_lon:.1f}°E) "
+                            f"→ 方向 {tp_cfg.direction_deg}° 速度 {spd:.0f}km/回合 "
+                            f"強度 {tp_cfg.intensity:.1f} 半徑 {tp_cfg.radius_km:.0f}km")
+            })
+
+        # 颱風消散
+        if self._typhoon_turns_remaining <= 0:
+            if self._typhoon_path_active:
+                self._typhoon_path_active = False
+                self._typhoon_path_done = True
+                self._typhoon_regional_factors = {}
+                self.event_engine.active_effects.pop("EVT_TYPHOON_PERSIST", None)
+                self.events.append({"turn": self.turn, "type": "TYPHOON_PATH", "message": "颱風消散"})
+            return
+
+        # 移動颱風位置
+        lat, lon = self._typhoon_center
+        lat += self._typhoon_dlat
+        lon += self._typhoon_dlon
+        self._typhoon_center = (lat, lon)
+        self._typhoon_turns_remaining -= 1
+
+        # 計算各區影響
+        tp_params = self.config.get("typhoon_path", {})
+        region_centers = tp_params.get("region_centers", {})
+        _default_centers = {
+            "NORTH": [25.1, 121.5], "SOUTH": [22.7, 120.3],
+            "EAST": [23.8, 121.6], "CENTRAL": [24.1, 120.7], "ISLANDS": [23.6, 119.6],
+        }
+        centers = {**_default_centers, **region_centers}
+
+        self._typhoon_regional_factors = {}
+        for region, rc in centers.items():
+            dist = self._haversine_km(lat, lon, rc[0], rc[1])
+            raw_factor = max(0.0, 1.0 - dist / self._typhoon_radius_km)
+            factor = round(raw_factor * self._typhoon_intensity, 3)
+            self._typhoon_regional_factors[region] = factor
+
+        factors = list(self._typhoon_regional_factors.values())
+        max_factor = max(factors) if factors else 0.0
+
+        eff = tp_params.get("effects", {})
+        hit_rate_coeff = eff.get("hit_rate_coeff", 0.70)
+        air_sortie_coeff = eff.get("air_sortie_coeff", 1.00)
+        naval_eff_coeff = eff.get("naval_effectiveness_coeff", 0.80)
+        movement_coeff = eff.get("movement_coeff", 0.85)
+        landing_coeff = eff.get("landing_difficulty_coeff", 2.0)
+
+        if max_factor > 0.05:
+            f = max_factor
+            self.current_weather = "TYPHOON"
+            self.event_engine.active_effects["EVT_TYPHOON_PERSIST"] = ActiveEffect(
+                event_id="EVT_TYPHOON_PERSIST",
+                name=f"動態颱風（最大強度因子 {f:.2f}）",
+                category="environment",
+                effects={
+                    "hit_rate_mult": round(1.0 - hit_rate_coeff * f, 3),
+                    "air_sortie_mult": round(max(0.0, 1.0 - air_sortie_coeff * f), 3),
+                    "naval_effectiveness": round(1.0 - naval_eff_coeff * f, 3),
+                    "movement_mult": round(1.0 - movement_coeff * f, 3),
+                    "landing_difficulty": round(1.0 + landing_coeff * f * f, 3),
+                    "typhoon_intensity_factor": f,
+                },
+                remaining_turns=2,
+                triggered_turn=self.turn,
+            )
+            affected = {r: v for r, v in self._typhoon_regional_factors.items() if v > 0.05}
+            self.events.append({
+                "turn": self.turn, "type": "TYPHOON_PATH",
+                "message": (f"颱風位置 ({lat:.1f}°N, {lon:.1f}°E) "
+                            f"影響區域: {', '.join(f'{r}={v:.2f}' for r, v in affected.items())}")
+            })
+        else:
+            self.event_engine.active_effects.pop("EVT_TYPHOON_PERSIST", None)
+
+    def _execute_decapitation_phase(self, context: dict):
+        """斬首作戰三階段邏輯（僅 strategy=DECAPITATION 時生效）。"""
+        pla_strategy = getattr(self.scenario.pla_initial, "strategy", None)
+        if not pla_strategy or pla_strategy.value != "DECAPITATION":
+            return
+
+        # 已完成政治崩潰，不重複觸發
+        if self._decap_political_collapse:
+            return
+
+        decap_scene = getattr(self.scenario.pla_initial, "decapitation", None)
+        dp = self.config.get("decapitation", {})
+        p1 = dp.get("phase1", {})
+        p2 = dp.get("phase2", {})
+        p3 = dp.get("phase3", {})
+
+        phase1_dur = (decap_scene.phase1_duration if decap_scene else 2) * self.turns_per_day
+        phase2_dur = (decap_scene.phase2_duration if decap_scene else 4) * self.turns_per_day
+
+        # ── 第一階段：EW 電子壓制 ─────────────────────────────────────────
+        if self.turn <= phase1_dur:
+            self._decap_phase = 1
+            if not self._decap_ew_success:
+                roc_intel = self.scenario.roc_preparation.intelligence.quality
+                base_p = p1.get("base_success_prob", 0.60)
+                pen = p1.get("roc_intel_penalty_coeff", 0.30)
+                p_per_turn = max(0.05, base_p - roc_intel * pen) / max(1, self.turns_per_day)
+                if random.random() < p_per_turn:
+                    self._decap_ew_success = True
+                    dur_range = p1.get("suppression_duration_turns", [6, 10])
+                    self._decap_ew_remaining_turns = random.randint(dur_range[0], dur_range[1])
+                    ad_suppressed = p1.get("ad_hit_rate_suppressed", 0.30)
+                    self.event_engine.active_effects["DECAP_EW"] = ActiveEffect(
+                        event_id="DECAP_EW",
+                        name="EW電子壓制（斬首第一階段）",
+                        category="decapitation",
+                        effects={"roc_hit_rate_mult": ad_suppressed},
+                        remaining_turns=self._decap_ew_remaining_turns,
+                        triggered_turn=self.turn,
+                    )
+                    self.events.append({
+                        "turn": self.turn, "type": "DECAPITATION",
+                        "message": (f"EW壓制成功！ROC防空命中率 → {ad_suppressed*100:.0f}%，"
+                                    f"持續 {self._decap_ew_remaining_turns} 回合"),
+                    })
+
+        # ── 第二階段：精確政治打擊 ────────────────────────────────────────
+        elif self.turn <= phase1_dur + phase2_dur:
+            self._decap_phase = 2
+            fail_p = p2.get("strike_failure_prob", 0.20)
+            if random.random() > fail_p:
+                s_min = p2.get("disruption_per_strike_min", 0.08)
+                s_max = p2.get("disruption_per_strike_max", 0.18)
+                roc_lead = getattr(self.scenario.roc_preparation, "leadership", None)
+                roc_lead_val = roc_lead.value if roc_lead else "MODERATE"
+                backup_p = p2.get("strong_leadership_backup_prob", 0.70)
+                if roc_lead_val == "STRONG" and random.random() < backup_p:
+                    s_min *= 0.30
+                    s_max *= 0.30
+                elif roc_lead_val == "WEAK":
+                    s_min = min(1.0, s_min * 1.50)
+                    s_max = min(1.0, s_max * 1.50)
+                gain = random.uniform(s_min, s_max)
+                self._decap_disruption_score = min(1.0, self._decap_disruption_score + gain)
+                if self.turn % self.turns_per_day == 1:
+                    self.events.append({
+                        "turn": self.turn, "type": "DECAPITATION",
+                        "message": (f"精確政治打擊：指揮瓦解 +{gain:.3f} → "
+                                    f"{self._decap_disruption_score:.3f}"),
+                    })
+
+        # ── 第三階段：特種部隊插入 ────────────────────────────────────────
+        else:
+            self._decap_phase = 3
+            threshold = p3.get("disruption_threshold",
+                               (decap_scene.disruption_threshold if decap_scene else 0.75))
+            if not self._decap_sf_inserted:
+                # 颱風期間直升機停飛
+                if p3.get("helicopter_blocked_by_typhoon", True) and self.current_weather == "TYPHOON":
+                    self.events.append({
+                        "turn": self.turn, "type": "DECAPITATION",
+                        "message": "颱風期間直升機停飛，特種部隊插入延遲",
+                    })
+                    return
+                # ROC 預備役攔截
+                if self.scenario.roc_preparation.reserve_mobilized:
+                    intercept_p = p3.get("reserve_intercept_prob", 0.40)
+                    if random.random() < intercept_p:
+                        if random.random() < 0.30:
+                            self._decap_disruption_score = 0.0
+                            self.events.append({
+                                "turn": self.turn, "type": "DECAPITATION",
+                                "message": "特種部隊被ROC預備役攔截消滅，斬首作戰重置",
+                            })
+                        return
+                sf_p = p3.get("sf_insertion_prob_per_turn",
+                              (decap_scene.sf_insertion_prob_per_turn if decap_scene else 0.25))
+                if random.random() < sf_p:
+                    self._decap_sf_inserted = True
+                    self._decap_sf_foothold_turns = 0
+                    self.events.append({
+                        "turn": self.turn, "type": "DECAPITATION",
+                        "message": "特種部隊成功插入目標區域，建立據點中...",
+                    })
+            else:
+                foothold_needed = p3.get("foothold_required_turns", 2)
+                self._decap_sf_foothold_turns += 1
+                if (self._decap_sf_foothold_turns >= foothold_needed
+                        and self._decap_disruption_score >= threshold):
+                    self._decap_political_collapse = True
+                    self.events.append({
+                        "turn": self.turn, "type": "DECAPITATION",
+                        "message": (f"斬首作戰完成！指揮瓦解 {self._decap_disruption_score:.3f} "
+                                    f">= {threshold}，政治指揮鏈中斷"),
+                    })
+
+    def _execute_blockade_energy(self, context: dict):
+        """封鎖能源系統：每回合依封鎖效能消耗能源，施加臨界值效果。"""
+        pla_strategy = getattr(self.scenario.pla_initial, "strategy", None)
+        if not pla_strategy or pla_strategy.value != "BLOCKADE":
+            return
+
+        # 初始化
+        if not self._energy_initialized:
+            self._energy_initialized = True
+            blockade_cfg = getattr(self.scenario.third_party, "blockade", None)
+            self._energy_reserve_days = float(
+                blockade_cfg.energy_reserve_days if blockade_cfg else 30
+            )
+            self._economic_surrender = False
+
+        if self._economic_surrender:
+            return
+
+        ep = self.config.get("blockade_energy", {})
+        us_active = context.get("us_active", False)
+        us_level = self.scenario.third_party.us_japan_support.level.value
+        us_relief_map = ep.get("us_relief_factor", {})
+        us_relief = us_relief_map.get(us_level, 0.0) if us_active else 0.0
+
+        pla_naval_types = (UnitType.NAVAL, UnitType.NAVAL_STRIKE, UnitType.CARRIER_GROUP)
+        roc_naval_types = (UnitType.NAVAL, UnitType.SUBMARINE, UnitType.COASTAL_MISSILE)
+        pla_naval_str = sum(
+            u.effective_strength for u in self.pla_units
+            if u.is_active and u.unit_type in pla_naval_types
+        )
+        roc_naval_str = sum(
+            u.effective_strength for u in self.roc_units
+            if u.is_active and u.unit_type in roc_naval_types
+        )
+        ctrl = min(1.0, pla_naval_str * ep.get("control_per_naval_unit", 0.15))
+        contest = min(1.0, roc_naval_str * ep.get("contestation_per_roc_naval", 0.12))
+        effectiveness = max(0.0, ctrl - contest - us_relief)
+
+        drain = ep.get("base_drain_rate", 1.0) * effectiveness
+        self._energy_reserve_days = max(0.0, self._energy_reserve_days - drain)
+
+        thresholds = ep.get("thresholds", {"warning": 20, "critical": 10, "severe": 5, "collapse": 0})
+        md = ep.get("morale_drain", {"warning": 0.0, "critical": 0.005, "severe": 0.015, "collapse": 0.030})
+
+        days = self._energy_reserve_days
+        if days > thresholds.get("warning", 20):
+            level, morale_drain = "normal", md.get("warning", 0.0)
+        elif days > thresholds.get("critical", 10):
+            level, morale_drain = "critical", md.get("critical", 0.005)
+        elif days > thresholds.get("severe", 5):
+            level, morale_drain = "severe", md.get("severe", 0.015)
+        else:
+            level, morale_drain = "collapse", md.get("collapse", 0.030)
+
+        if morale_drain > 0:
+            for u in self.roc_units:
+                if u.is_active:
+                    u.morale = max(0.0, u.morale - morale_drain)
+
+        if level in ("severe", "collapse"):
+            hit_pen = ep.get("hit_rate_penalty_severe", 0.90)
+            self.event_engine.active_effects["ENERGY_CRITICAL"] = ActiveEffect(
+                event_id="ENERGY_CRITICAL",
+                name=f"能源短缺（儲備 {days:.1f} 天）",
+                category="blockade",
+                effects={"roc_hit_rate_mult": hit_pen},
+                remaining_turns=2,
+                triggered_turn=self.turn,
+            )
+
+        if self.turn % (self.turns_per_day * 2) == 0:
+            self.events.append({
+                "turn": self.turn, "type": "BLOCKADE_ENERGY",
+                "message": (f"能源儲備 {days:.1f} 天（封鎖效能 {effectiveness:.2f}，"
+                            f"等級: {level}，消耗 {drain:.2f} 天/回合）"),
+            })
+
+    def _execute_nuclear_option(self, context: dict):
+        """核武選項：PLA 陷入絕境 + 美方大規模介入時，可能對航母實施核打擊。"""
+        nuclear_scene = getattr(self.scenario.pla_initial, "nuclear", None)
+        if not nuclear_scene or not nuclear_scene.allowed:
+            return
+
+        # 初始化：記錄 T1 全體 PLA 兵力作為基準
+        if not self._nuclear_initialized:
+            self._nuclear_initialized = True
+            self._nuclear_triggered = False
+            self._nuclear_ceasefire_countdown = 0
+            self._pla_had_beachhead = False
+            self._pla_island_strength_peak = 0.0
+            # 記錄初始總兵力（含艦隊、地面、飛彈所有單位）
+            self._pla_initial_total_strength = max(
+                0.01, sum(u.strength for u in self.pla_units if u.is_active)
+            )
+
+        if self._nuclear_triggered:
+            if self._nuclear_ceasefire_countdown > 0:
+                self._nuclear_ceasefire_countdown -= 1
+            return
+
+        np_ = self.config.get("nuclear", {})
+        trigger = np_.get("trigger", {})
+        us_required = trigger.get("us_support_required", ["HEAVY", "DIRECT"])
+        us_active = context.get("us_active", False)
+        us_level = self.scenario.third_party.us_japan_support.level.value
+
+        # ── 計算 PLA 島上已上岸建立的地面部隊存活兵力 ──
+        _ground_types = (
+            UnitType.GROUND, UnitType.ARMORED,
+            UnitType.ARTILLERY, UnitType.ROCKET_ARTILLERY,
+        )
+        pla_island_strength = sum(
+            u.strength for u in self.pla_units
+            if u.is_active and not u.is_destroyed
+            and u.unit_type in _ground_types
+            and u.landing_phase == LandingPhase.ESTABLISHED
+        )
+
+        # 追蹤灘頭峰值：曾有 ≥ 2.0 強度（約 3 個旅）才算建立灘頭
+        if pla_island_strength >= 0.8:
+            self._pla_had_beachhead = True
+        if pla_island_strength > self._pla_island_strength_peak:
+            self._pla_island_strength_peak = pla_island_strength
+
+        # 觸發條件（重新設計）：
+        #   主條件：灘頭曾建立 AND 島上兵力 < 峰值×30%（正被反推殲滅）
+        #   備用條件：全體兵力剩餘 < 55%（大規模海上損失）
+        #   共同條件：美方 HEAVY/DIRECT 介入
+        island_ratio = (
+            pla_island_strength / self._pla_island_strength_peak
+            if self._pla_island_strength_peak > 0.01 else 1.0
+        )
+        pla_current_total = sum(
+            u.strength for u in self.pla_units if u.is_active and not u.is_destroyed
+        )
+        total_ratio = pla_current_total / self._pla_initial_total_strength
+
+        island_collapse = (
+            self._pla_had_beachhead
+            and pla_island_strength < trigger.get("pla_island_strength_abs", 1.0)
+            and island_ratio < trigger.get("pla_island_ratio", 0.30)
+        )
+        total_collapse = total_ratio < trigger.get("pla_total_strength_ratio", 0.55)
+
+        if not ((island_collapse or total_collapse) and us_active and us_level in us_required):
+            return
+
+        trigger_p = trigger.get("trigger_probability", nuclear_scene.trigger_probability)
+        if random.random() > trigger_p / max(1, self.turns_per_day):
+            return
+
+        # 觸發核打擊
+        self._nuclear_triggered = True
+        consequences = np_.get("consequences", {})
+        ceasefire_delay = consequences.get("ceasefire_delay_turns", 4)
+        self._nuclear_ceasefire_countdown = ceasefire_delay
+
+        # 升級制裁
+        from backend.data.models.scenario import InternationalSanctions
+        self.scenario.third_party.international_sanctions = InternationalSanctions.SEVERE
+
+        strike = np_.get("strike", {})
+        carrier = next(
+            (u for u in self.roc_units if u.unit_type == UnitType.CARRIER_GROUP and u.is_active),
+            None,
+        )
+        hit_p = strike.get("hit_probability", nuclear_scene.hit_probability)
+        if random.random() < hit_p and carrier is not None:
+            carrier.strength = 0.0
+            carrier.is_active = False
+            self.events.append({
+                "turn": self.turn, "type": "NUCLEAR_STRIKE_HIT",
+                "message": (f"核打擊命中 {carrier.name}！航母艦隊被摧毀，"
+                            f"國際制裁→SEVERE，{ceasefire_delay} 回合後停火"),
+            })
+        else:
+            miss_dmg_range = strike.get("miss_carrier_damage", [0.20, 0.40])
+            dmg = random.uniform(miss_dmg_range[0], miss_dmg_range[1])
+            if carrier is not None:
+                carrier.strength = max(0.0, carrier.strength - dmg)
+            for u in self.roc_units:
+                if u.is_active:
+                    u.morale = min(1.0, u.morale + 0.05)
+            self.events.append({
+                "turn": self.turn, "type": "NUCLEAR_STRIKE_MISS",
+                "message": (f"核打擊未命中（{'艦隊' if carrier is None else carrier.name}"
+                            f"損傷 {dmg*100:.0f}%），國際社會譴責，制裁→SEVERE"),
+            })
+
+    # ── Build result ───────────────────────────────────────────────────────
+
+    def _build_result(self, outcome: dict) -> dict:
+        roc_alive = [u for u in self.roc_units if u.is_active]
+        pla_alive = [u for u in self.pla_units if u.is_active]
+
+        return {
+            "scenario_id": self.scenario.scenario_id,
+            "random_seed": self.seed,
+            "outcome": outcome["outcome"],
+            "end_reason": outcome["reason"],
+            "survival_days": self.day,
+            "total_turns": self.turn,
+            "roc_units_remaining": len(roc_alive),
+            "pla_units_remaining": len(pla_alive),
+            "roc_total_strength": round(sum(u.strength for u in roc_alive), 3),
+            "pla_total_strength": round(sum(u.strength for u in pla_alive), 3),
+            "combat_engagements": len(self.combat_log),
+            "events": self.events,
+            "combat_log": self.combat_log,
+            "roc_units": [u.to_dict() for u in self.roc_units],
+            "pla_units": [u.to_dict() for u in self.pla_units],
+            "facility_status": self.facility_manager.get_status_summary(),
+            "active_events": self.event_engine.get_active_summary(),
+            "event_log": self.event_engine.event_log,
+        }

@@ -1,0 +1,96 @@
+# backend/config/victory_config.yaml
+# 勝負判定參數 — 所有閾值外部化
+#
+# 條件檢查順序（程式依此順序評估，先觸發者勝出）：
+#   1. annihilation           — 殲滅（ROC 或 PLA 島上部隊）
+#   2. capital_fall           — 首都區域淪陷（最嚴重的 PLA 勝利）
+#   3. beachhead_secured      — PLA 灘頭建立（一般性勝利）
+#   4. morale_collapse        — ROC 士氣崩潰
+#   5. supply_collapse        — 補給崩潰（ROC 或 PLA）
+#   6. blockade_collapse      — 封鎖民心崩潰（BLOCKADE 策略專屬，舊版）
+#   7. political_collapse     — 斬首成功：政治瓦解（DECAPITATION 策略）[NEW]
+#   8. economic_surrender     — 能源耗盡：政府談判（BLOCKADE 策略新版）[NEW]
+#   9. nuclear_coercion       — 核威懾停火（核武選項觸發）[NEW]
+#  10. north_south_stalemate  — 南北對峙（STALEMATE）
+#  11. time_exhaustion        — 撐過時限（ROC 防禦成功）
+#   fallthrough               — NEGOTIATED_CEASEFIRE or STALEMATE
+
+conditions:
+
+  annihilation:
+    enabled: true
+    threshold: 0.10             # 有效戰力 < 10% = 殲滅
+    # 注意：PLA 僅計算島上 ESTABLISHED 地面部隊；ROC 計算全體
+
+  beachhead_secured:
+    enabled: true
+    min_units: 3                # PLA 至少 N 個旅 ESTABLISHED
+    min_strength: 1.50          # 且合計有效戰力 >= 此值（3個旅約2.0，設1.5為門檻）
+    min_days: 7                 # 至少第7天才判定（確保灘頭站穩，非剛登陸）
+
+  morale_collapse:
+    enabled: true
+    threshold: 0.15             # ROC 平均士氣 < 15%
+
+  supply_collapse:
+    enabled: true
+    threshold: 0.05             # ROC 平均彈藥 < 5%
+    pla_threshold: 0.04         # PLA 平均彈藥 < 4%（補給線更長，門檻略低）
+
+  time_exhaustion:
+    enabled: true
+    max_days: 30                # 撐過 N 天
+    roc_advantage_ratio: 0.5    # ROC 戰力 > PLA 島上戰力 × (1/ratio) 才算防禦成功
+
+  capital_fall:
+    enabled: true
+    capital_region: NORTH       # 首都所在大區（台北盆地屬 NORTH）
+    min_strength: 1.20          # PLA 在該區 ESTABLISHED 合計戰力門檻（至少2個旅站穩）
+    min_units: 2                # 至少需要 N 個旅 ESTABLISHED 在首都區
+    min_days: 7                 # 最快第7天才能判定（需要時間從海灘推進市區）
+
+  blockade_collapse:
+    enabled: true
+    min_days: 30                # 封鎖至少持續 N 天
+    required_blockade_events: 2 # 至少觸發幾項封鎖/社會類事件
+
+  north_south_stalemate:
+    enabled: true
+    pla_region: NORTH           # PLA 控制的區域
+    roc_regions:                # ROC 殘守的區域
+      - SOUTH
+      - CENTRAL
+    pla_north_min_strength: 1.50  # 北部需要站穩（相當於2個旅）
+    roc_south_min_strength: 0.80  # 南部仍有相當戰力（多個旅）
+    min_days: 14                  # 需至少2週才能判定為南北對峙
+
+  # ── 新增：斬首政治崩潰 ──────────────────────────────────────────────────
+  political_collapse:
+    enabled: true
+    # 條件：command_disruption_score >= threshold AND SF已建立據點
+    # 分數由 decapitation 引擎累積，threshold 在 combat_config.yaml 定義
+    outcome: POLITICAL_COLLAPSE   # PLA wins
+    description: "斬首作戰成功：台灣政治指揮鏈中斷，政府無法組織有效抵抗"
+
+  # ── 新增：封鎖能源耗盡投降 ────────────────────────────────────────────
+  economic_surrender:
+    enabled: true
+    energy_days_threshold: 0     # 能源儲備歸零時觸發判定
+    morale_check_threshold: 0.30 # 且士氣 < 30%（政府才會談判）
+    outcome: ECONOMIC_SURRENDER  # PLA wins
+    description: "台灣能源耗盡、工業停擺，政府在軍隊完整下接受停火談判"
+
+  # ── 新增：核威懾停火 ────────────────────────────────────────────────
+  nuclear_coercion:
+    enabled: true
+    # 條件：核武strike發生後，雙方自動進入停火判定
+    # 勝負依當時局勢：PLA island strength > 0.5 → NUCLEAR_COERCION(PLA)
+    #               PLA island strength <= 0.5 → NUCLEAR_COERCION(ROC)
+    pla_advantage_threshold: 0.50  # PLA島上戰力門檻
+    ceasefire_delay_turns: 4       # 核打擊後N回合才觸發停火
+    outcome: NUCLEAR_COERCION      # ambiguous
+    description: "核武使用迫使國際社會介入，停火談判在核陰影下展開"
+
+  stalemate:
+    enabled: true               # 以上都不符合 → 外交停火或僵持
+    outcome: NEGOTIATED_CEASEFIRE  # 優先使用外交停火名稱

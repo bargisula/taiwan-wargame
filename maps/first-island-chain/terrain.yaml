@@ -1,0 +1,81 @@
+# terrain.yaml
+# 第一島鏈區域定義（戰略級）
+version: "1.0"
+
+regions:
+  CN_FUJIAN:
+    name: "福建省"
+    type: "MAINLAND"
+    lat: 26.10
+    lng: 119.30
+    is_launch_area: true
+    notes: "PLA 東部戰區核心，對台主攻方向"
+    
+  CN_ZHEJIANG:
+    name: "浙江省"
+    type: "MAINLAND"
+    lat: 29.18
+    lng: 120.09
+    is_launch_area: true
+    notes: "PLA 北翼支援，舟山海軍基地"
+    
+  CN_GUANGDONG:
+    name: "廣東省"
+    type: "MAINLAND"
+    lat: 23.37
+    lng: 116.67
+    is_launch_area: true
+    notes: "PLA 南方戰區，負責南海與台海東南威脅"
+
+  JP_OKINAWA:
+    name: "沖繩群島"
+    type: "ISLAND"
+    lat: 26.50
+    lng: 127.77
+    is_us_base: true
+    notes: "美軍太平洋最大前進基地群"
+    
+  JP_MIYAKO:
+    name: "宮古島"
+    type: "ISLAND"
+    lat: 24.79
+    lng: 125.28
+    is_chokepoint: true
+    notes: "宮古海峽，PLA 進入太平洋的關鍵通道"
+
+  JP_YONAGUNI:
+    name: "與那國島"
+    type: "ISLAND"
+    lat: 24.47
+    lng: 123.01
+    is_chokepoint: true
+    notes: "距台灣僅 110km，自衛隊雷達前哨"
+
+  PH_NORTH_LUZON:
+    name: "呂宋島北部"
+    type: "MAINLAND"
+    lat: 16.41
+    lng: 120.59
+    notes: "巴士海峽南側，美軍輪駐基地"
+    
+  PH_BATANES:
+    name: "巴丹群島"
+    type: "ISLAND"
+    lat: 20.45
+    lng: 121.97
+    is_chokepoint: true
+    notes: "巴士海峽內，距台灣最南端約 190km"
+
+  SEA_TAIWAN_STRAIT:
+    name: "台灣海峽"
+    type: "SEA"
+    lat: 24.50
+    lng: 119.50
+    notes: "戰略水域，最窄處約 130km"
+    
+  SEA_BASHI_CHANNEL:
+    name: "巴士海峽"
+    type: "SEA"
+    lat: 21.00
+    lng: 121.50
+    notes: "連接南海與太平洋的戰略水道"

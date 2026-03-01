@@ -1,0 +1,452 @@
+# backend/config/oob_config.yaml
+# 戰鬥序列（Order of Battle）- 所有部隊編成定義
+# max_salvos: 各武器最大發射波次（引擎讀取後計算消耗率 = 1/max_salvos）
+
+# ── ROC 部隊 ──────────────────────────────────────────────
+roc_forces:
+
+  # 地面部隊
+  - name: "ROC 第6軍團"
+    unit_type: GROUND
+    echelon: DIVISION
+    region: NORTH
+    strength: 0.90
+    firepower: 0.70
+    defense: 0.60
+    latitude: 25.10
+    longitude: 121.35
+
+  - name: "ROC 第10軍團"
+    unit_type: GROUND
+    echelon: DIVISION
+    region: CENTRAL
+    strength: 0.85
+    firepower: 0.65
+    defense: 0.55
+    latitude: 24.20
+    longitude: 120.55
+
+  - name: "ROC 第8軍團"
+    unit_type: GROUND
+    echelon: DIVISION
+    region: SOUTH
+    strength: 0.80
+    firepower: 0.60
+    defense: 0.50
+    latitude: 22.65
+    longitude: 120.35
+
+  - name: "ROC 裝甲旅"
+    unit_type: ARMORED
+    echelon: BRIGADE
+    region: NORTH
+    strength: 0.85
+    firepower: 0.80
+    defense: 0.65
+    latitude: 24.75
+    longitude: 121.05
+
+  - name: "ROC 砲兵群"
+    unit_type: ARTILLERY
+    echelon: REGIMENT
+    region: NORTH
+    strength: 0.80
+    firepower: 0.65
+    defense: 0.35
+    latitude: 23.10
+    longitude: 120.60
+
+  - name: "ROC 工兵群"
+    unit_type: ENGINEER
+    echelon: BATTALION
+    region: NORTH
+    strength: 0.70
+    firepower: 0.30
+    defense: 0.40
+    latitude: 25.00
+    longitude: 121.20
+
+  # 防空（SAM 有發射波次限制）
+  - name: "ROC 防空旅"
+    unit_type: AIR_DEFENSE
+    echelon: BRIGADE
+    region: NORTH
+    strength: 0.80
+    firepower: 0.70
+    defense: 0.50
+    latitude: 25.30
+    longitude: 121.60
+    max_salvos:
+      sam_ammo: 20              # 愛國者PAC-3+天弓三，合計約400枚÷20枚/波
+
+  # 空軍
+  - name: "ROC 空軍聯隊"
+    unit_type: AIR
+    echelon: BRIGADE
+    region: NORTH
+    strength: 0.75
+    firepower: 0.70
+    defense: 0.40
+    latitude: 23.60
+    longitude: 120.45
+
+  # 海軍水面艦隊（各有反艦飛彈與防空限制）
+  - name: "ROC 第131艦隊 (基隆)"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: NORTH
+    strength: 0.82
+    firepower: 0.85
+    defense: 0.60
+    latitude: 25.128
+    longitude: 121.742
+    max_salvos:
+      anti_ship_missile: 6      # 4艘紀德級，雄風二/三，約60枚÷10枚/波
+      sam_ammo: 20              # SM-2，約200枚÷10枚/次
+
+  - name: "ROC 第124艦隊 (左營)"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: SOUTH
+    strength: 0.80
+    firepower: 0.75
+    defense: 0.70
+    latitude: 22.704
+    longitude: 120.280
+    max_salvos:
+      anti_ship_missile: 5      # 6艘成功級，雄風二/三，約50枚÷10枚/波
+      sam_ammo: 12              # SM-1MR，約120枚÷10枚/次
+
+  - name: "ROC 第146艦隊 (澎湖/馬公)"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: ISLANDS
+    strength: 0.75
+    firepower: 0.70
+    defense: 0.65
+    latitude: 23.565
+    longitude: 119.586
+    max_salvos:
+      anti_ship_missile: 3      # 小型艦為主，雄風二，約30枚÷10枚/波
+      sam_ammo: 6
+
+  # 第168艦隊改為潛艦（蘇澳）
+  - name: "ROC 第168潛艦中隊 (蘇澳)"
+    unit_type: SUBMARINE
+    echelon: SQUADRON
+    region: EAST
+    strength: 0.78
+    firepower: 0.80
+    defense: 0.75
+    latitude: 24.600
+    longitude: 121.851
+    max_salvos:
+      torpedo: 6                # 2艘劍龍級，各20枚魚雷，每波3枚，約6-7波
+
+  # 原有潛艦戰隊（左營）
+  - name: "ROC 第256戰隊 (潛艦)"
+    unit_type: SUBMARINE
+    echelon: SQUADRON
+    region: SOUTH
+    strength: 0.85
+    firepower: 0.80
+    defense: 0.75
+    latitude: 22.704
+    longitude: 120.280
+    max_salvos:
+      torpedo: 8                # 海鯤級+剩餘劍龍級，約8波
+
+  # 佈雷艦隊
+  - name: "ROC 第192艦隊 (佈雷)"
+    unit_type: NAVAL_MINELAYER
+    echelon: FLEET
+    region: SOUTH
+    strength: 0.70
+    firepower: 0.40
+    defense: 0.55
+    latitude: 22.704
+    longitude: 120.280
+
+  # 岸置反艦飛彈群（陸基雄風，不需出海）
+  - name: "ROC 北部岸置飛彈群"
+    unit_type: COASTAL_MISSILE
+    echelon: REGIMENT
+    region: NORTH
+    strength: 0.85
+    firepower: 0.80
+    defense: 0.40
+    latitude: 25.10
+    longitude: 121.50
+    max_salvos:
+      anti_ship_missile: 12     # 雄風二/三陸基，北部部署約120枚÷10枚/波
+
+  - name: "ROC 南部岸置飛彈群"
+    unit_type: COASTAL_MISSILE
+    echelon: REGIMENT
+    region: SOUTH
+    strength: 0.80
+    firepower: 0.75
+    defense: 0.40
+    latitude: 22.80
+    longitude: 120.50
+    max_salvos:
+      anti_ship_missile: 10     # 雄風二/三陸基，南部部署約100枚÷10枚/波
+
+
+# ── PLA 部隊 ──────────────────────────────────────────────
+# is_mainland: 在大陸，不上島
+# is_airborne: 空降部隊
+# landing_phase: 初始登陸狀態
+# max_salvos: 各武器最大波次
+
+pla_forces:
+
+  # 空降旅（保留，可執行佯攻或東岸牽制）
+  - name: "PLA 空降旅"
+    unit_type: GROUND
+    echelon: BRIGADE
+    region: SOUTH
+    strength: 0.85
+    firepower: 0.70
+    defense: 0.45
+    is_airborne: true
+    landing_phase: AT_SEA
+    latitude: 26.30
+    longitude: 119.30
+
+  # 火箭軍（對地節點打擊主力）
+  - name: "PLA 火箭軍旅"
+    unit_type: MISSILE
+    echelon: BRIGADE
+    region: NORTH
+    strength: 0.90
+    firepower: 0.90
+    defense: 0.30
+    is_mainland: true
+    latitude: 23.00
+    longitude: 118.60
+    max_salvos:
+      ballistic_missile: 12     # DF-15/DF-16，約百枚÷8枚/波≈12波
+
+  # 空軍
+  - name: "PLA 空軍師"
+    unit_type: AIR
+    echelon: DIVISION
+    region: NORTH
+    strength: 0.95
+    firepower: 0.80
+    defense: 0.40
+    is_mainland: true
+    latitude: 26.30
+    longitude: 119.30
+
+  # 火箭炮
+  - name: "PLA 火箭炮團"
+    unit_type: ROCKET_ARTILLERY
+    echelon: REGIMENT
+    region: NORTH
+    strength: 0.90
+    firepower: 0.85
+    defense: 0.30
+    is_mainland: true
+    latitude: 25.50
+    longitude: 119.00
+
+  # ── PLA 海軍（10 單位）──────────────────────────────────────
+
+  # 1. 北路打擊群：3×055（336單元）+ 4×052D（256單元）= 592單元
+  - name: "PLA 北路打擊群"
+    unit_type: NAVAL_STRIKE
+    echelon: FLEET
+    region: NORTH
+    strength: 1.00
+    firepower: 0.90
+    defense: 0.80
+    is_mainland: false
+    landing_phase: NONE
+    latitude: 26.50
+    longitude: 121.00
+    max_salvos:
+      anti_ship_missile: 18     # 178枚鷹擊-18÷10枚/波
+      sam_ammo: 74              # 296枚海紅旗-9÷4枚/次攔截
+      cruise_missile: 6         # 30枚長劍-10÷5枚/波
+
+  # 2. 南路打擊群：2×055（224單元）+ 4×052D（256單元）= 480單元
+  - name: "PLA 南路打擊群"
+    unit_type: NAVAL_STRIKE
+    echelon: FLEET
+    region: SOUTH
+    strength: 0.95
+    firepower: 0.85
+    defense: 0.78
+    is_mainland: false
+    landing_phase: NONE
+    latitude: 22.00
+    longitude: 119.50
+    max_salvos:
+      anti_ship_missile: 14     # 144枚÷10枚/波
+      sam_ammo: 60              # 240枚÷4枚/次
+      cruise_missile: 5         # 24枚÷5枚/波
+
+  # 3. 山東號航母群：滑躍起飛，sortie_rate +10%
+  - name: "PLA 山東號航母群"
+    unit_type: CARRIER_GROUP
+    echelon: FLEET
+    region: EAST
+    strength: 0.90
+    firepower: 0.50
+    defense: 0.75
+    is_mainland: false
+    landing_phase: NONE
+    sortie_rate_bonus: 0.10
+    latitude: 24.50
+    longitude: 123.50
+    max_salvos:
+      sam_ammo: 50              # 護航艦防空
+      anti_ship_missile: 8      # 護航艦自衛反艦
+
+  # 4. 福建號航母群：彈射起飛，sortie_rate +15%
+  - name: "PLA 福建號航母群"
+    unit_type: CARRIER_GROUP
+    echelon: FLEET
+    region: EAST
+    strength: 0.92
+    firepower: 0.55
+    defense: 0.78
+    is_mainland: false
+    landing_phase: NONE
+    sortie_rate_bonus: 0.15
+    latitude: 23.50
+    longitude: 124.00
+    max_salvos:
+      sam_ammo: 50
+      anti_ship_missile: 8
+
+  # 5. 兩棲主力運輸群：075×3、071×8，第一梯隊
+  #    strength 決定 CONSOLIDATING 時生成的旅數量
+  - name: "PLA 兩棲主力運輸群"
+    unit_type: TRANSPORT_HEAVY
+    echelon: FLEET
+    region: NORTH
+    strength: 1.00
+    firepower: 0.20
+    defense: 0.45
+    is_mainland: false
+    landing_phase: AT_SEA
+    transport_capacity: 0.60
+    primary_beach: null           # 由 Campaign Phase 決定主攻灘頭
+    latitude: 25.50
+    longitude: 120.00
+
+  # 6. 徵用船團：民用滾裝船，後續增援
+  #    requires_port: 港口 HP > 50% 才能卸貨
+  - name: "PLA 徵用船團"
+    unit_type: TRANSPORT_RORO
+    echelon: FLEET
+    region: CENTRAL
+    strength: 0.85
+    firepower: 0.05
+    defense: 0.20
+    is_mainland: false
+    landing_phase: AT_SEA
+    transport_capacity: 0.40
+    requires_port: true
+    latitude: 24.50
+    longitude: 119.50
+
+  # 7. 近岸火力支援群：8×054A（256單元）+ 12×056（約48單元）= ~304單元
+  - name: "PLA 近岸火力支援群"
+    unit_type: NAVAL_SUPPORT
+    echelon: FLEET
+    region: NORTH
+    strength: 0.90
+    firepower: 0.70
+    defense: 0.50
+    is_mainland: false
+    landing_phase: NONE
+    latitude: 25.80
+    longitude: 120.50
+    max_salvos:
+      anti_ship_missile: 9      # 91枚÷10枚/波
+      sam_ammo: 38              # 152枚紅旗-16÷4枚/次
+      naval_gun_ammo: 999       # 艦砲視為無限（補給品）
+
+  # 8. 東岸潛艦群：093×2（核潛）+ 039A×6，反艦封鎖
+  - name: "PLA 東岸潛艦群"
+    unit_type: SUBMARINE
+    echelon: FLEET
+    region: EAST
+    strength: 0.95
+    firepower: 0.85
+    defense: 0.80
+    is_mainland: false
+    landing_phase: NONE
+    latitude: 24.00
+    longitude: 123.00
+    max_salvos:
+      torpedo: 12               # 8艘×20枚÷平均每波13枚
+
+  # 9. 西岸潛艦群：039A×6，海峽伏擊
+  - name: "PLA 西岸潛艦群"
+    unit_type: SUBMARINE
+    echelon: FLEET
+    region: NORTH
+    strength: 0.88
+    firepower: 0.78
+    defense: 0.75
+    is_mainland: false
+    landing_phase: NONE
+    latitude: 25.50
+    longitude: 120.00
+    max_salvos:
+      torpedo: 9                # 6艘×20枚÷平均13枚/波
+
+  # 10. 掃雷群
+  - name: "PLA 掃雷群"
+    unit_type: MINESWEEPER
+    echelon: FLEET
+    region: NORTH
+    strength: 0.75
+    firepower: 0.15
+    defense: 0.35
+    is_mainland: false
+    landing_phase: NONE
+    latitude: 25.60
+    longitude: 120.20
+
+
+# ── PLA 登陸部隊模板（不是初始單位，由運輸群在 CONSOLIDATING 階段生成）──
+# 運輸群 strength 決定生成數量：
+#   strength >= 0.8 → 3個旅（突擊旅+陸軍旅+裝甲旅）
+#   strength >= 0.5 → 2個旅（突擊旅+陸軍旅）
+#   strength >= 0.2 → 1個旅（只有突擊旅，戰力打折）
+# TRANSPORT_HEAVY 可生成全部三種；TRANSPORT_RORO 只能生成陸軍旅（無重裝）
+
+landing_unit_templates:
+
+  - name: "PLA 兩棲突擊旅"
+    unit_type: AMPHIBIOUS
+    echelon: BRIGADE
+    strength: 0.85
+    firepower: 0.72
+    defense: 0.50
+    morale: 0.90
+    spawn_from: [TRANSPORT_HEAVY]   # 只從主力運輸群生成
+
+  - name: "PLA 陸軍旅"
+    unit_type: GROUND
+    echelon: BRIGADE
+    strength: 0.90
+    firepower: 0.75
+    defense: 0.55
+    morale: 0.88
+    spawn_from: [TRANSPORT_HEAVY, TRANSPORT_RORO]
+
+  - name: "PLA 裝甲旅"
+    unit_type: ARMORED
+    echelon: BRIGADE
+    strength: 0.85
+    firepower: 0.82
+    defense: 0.62
+    morale: 0.85
+    spawn_from: [TRANSPORT_HEAVY]   # 重裝只能從主力運輸群生成

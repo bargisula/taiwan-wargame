@@ -19,13 +19,23 @@ class Terrain:
 class MinefieldManager:
     """Manages mine deployment, triggering, and clearance."""
 
-    # Configurable
+    # Fallback constants（當沒有傳入 config 時使用）
     TRIGGER_BASE_PROB = 0.003
-    BEACH_TRIGGER_MULT = 1.67      # Higher trigger rate on beaches
+    BEACH_TRIGGER_MULT = 1.67
     DAMAGE_RANGE = (0.10, 0.25)
     DAMAGE_RANGE_ANTI_TANK = (0.20, 0.40)
     MOVEMENT_PENALTY = 0.3
     CLEAR_RATE_PER_TURN = 10
+
+    def __init__(self, config: dict | None = None):
+        """初始化，優先從 combat_config.yaml 的 minefield 區段讀取參數。"""
+        mf = (config or {}).get("minefield", {})
+        self.TRIGGER_BASE_PROB    = mf.get("trigger_base_probability",  self.TRIGGER_BASE_PROB)
+        self.BEACH_TRIGGER_MULT   = mf.get("beach_trigger_multiplier",  self.BEACH_TRIGGER_MULT)
+        self.DAMAGE_RANGE         = tuple(mf.get("damage_range",         list(self.DAMAGE_RANGE)))
+        self.DAMAGE_RANGE_ANTI_TANK = tuple(mf.get("damage_range_anti_tank", list(self.DAMAGE_RANGE_ANTI_TANK)))
+        self.MOVEMENT_PENALTY     = mf.get("movement_penalty",          self.MOVEMENT_PENALTY)
+        self.CLEAR_RATE_PER_TURN  = mf.get("clear_rate_per_turn",       self.CLEAR_RATE_PER_TURN)
 
     def deploy_mines(self, terrain: Terrain, density: int, mine_type: str = "MIXED"):
         """Deploy mines to a terrain cell."""

@@ -49,6 +49,7 @@ class PLAStrategy(str, Enum):
 
 class CampaignPlan(str, Enum):
     DIRECT_NORTH = "DIRECT_NORTH"
+    DIRECT_CENTRAL = "DIRECT_CENTRAL"   # 台中／布袋正面強攻
     DIRECT_SOUTH = "DIRECT_SOUTH"
     PINCER = "PINCER"
     ENVELOPMENT = "ENVELOPMENT"

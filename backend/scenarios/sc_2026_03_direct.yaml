@@ -1,47 +1,84 @@
-# 建議檔名：sc_2026_03_direct.yaml
+scenario_id: sc_2026_03_direct
+scenario_name: "2026 東風行動：三路並進斬首作戰（美日直接介入）"
+description: "解放軍發動奪取制空、制海及電磁權的三路並進作戰，特戰部隊滲透指揮中心與登陸部隊同步搶灘。美日直接派兵參戰，實施反封鎖護航與聯合反登陸作戰。"
 
-"scenario_id": "sc_2026_03_direct"
-"scenario_name": "2026 奪取三權與聯合斬首行動 (聯合軍事介入)"
-"description": "奪取制空、制海及電磁權，特戰部隊滲透指揮中心，與登陸部隊同步搶灘。 當前處於美日直接派遣兵力參戰，實施反封鎖護航與聯合反登陸作戰。"
-"roc_preparation":
-  "mine_density": 40
-  "mine_type": "MIXED"
-  "reserve_mobilized": false
-  "ammo_stockpile_days": 30
-  "fuel_reserve_days": 60
-  "intelligence":
-    "quality": 0.8
-    "sources":
-      "own_capability": 0.5
-      "us_satellite": true
-      "us_awacs": true
-"pla_initial":
-  "strategy": "DECAPITATION"
-  "campaign_plan": "PINCER"
-  "intelligence":
-    "quality": 0.6
-    "sources":
-      "own_capability": 0.6
-      "cyber_warfare": false
-"third_party":
-  "us_japan_support":
-    "level": "DIRECT"
-    "intervention_day": 14
-    "enabled_items":
-    - "satellite_intel"
-    - "awacs_support"
-    - "electronic_warfare"
-    - "jsow_munitions"
-    - "logistics_support"
-    - "space_comms_resilience"
-    - "submarine_patrol"
-    - "anti_ship_missile"
-    - "air_defense_upgrade"
-"environment":
-  "weather_initial": "CLEAR"
-  "season": "SPRING"
-"events":
-  "random_events_enabled": true
-  "typhoon_probability": 0.15
-  "fifth_column_enabled": true
-"extensions": {}
+roc_preparation:
+  mine_density: 70
+  mine_type: MIXED
+  reserve_mobilized: true
+  ammo_stockpile_days: 45
+  fuel_reserve_days: 60
+  leadership: STRONG
+  intelligence:
+    quality: 0.8
+    sources:
+      own_capability: 0.5
+      us_satellite: true
+      us_awacs: true
+
+pla_initial:
+  strategy: DECAPITATION
+  campaign_plan: PINCER
+  leadership: AGGRESSIVE
+  surprise_level: HIGH
+  intelligence:
+    quality: 0.6
+    sources:
+      own_capability: 0.6
+      cyber_warfare: true
+  decapitation:
+    ew_success_base: 0.70
+    sf_insertion_prob_per_turn: 0.30
+    disruption_threshold: 0.75
+    phase1_duration: 2
+    phase2_duration: 4
+    phase3_max_duration: 6
+  nuclear:
+    allowed: false
+    trigger_pla_total_strength_ratio: 0.40
+    hit_probability: 0.40
+    carrier_hp_damage_on_miss: 0.30
+    trigger_probability: 0.35
+
+third_party:
+  us_japan_support:
+    level: DIRECT
+    intervention_day: 14
+    enabled_items:
+      - satellite_intel
+      - awacs_support
+      - electronic_warfare
+      - jsow_munitions
+      - logistics_support
+      - space_comms_resilience
+      - submarine_patrol
+      - anti_ship_missile
+      - air_defense_upgrade
+  international_sanctions: SEVERE
+  blockade:
+    energy_reserve_days: 30
+    blockade_drain_rate: 0.0
+    us_light_relief: 0.30
+    us_medium_relief: 0.50
+    us_heavy_relief: 0.80
+
+environment:
+  weather_initial: CLEAR
+  season: SPRING
+
+events:
+  random_events_enabled: true
+  typhoon_probability: 0.15
+  fifth_column_enabled: true
+  typhoon_path:
+    enabled: false
+    entry_lat: 23.8
+    entry_lon: 122.5
+    direction_deg: 270
+    speed_km_per_turn: 40
+    radius_km: 150
+    intensity: 0.8
+    duration_days: 3
+    trigger_day: 5
+
+extensions: {}

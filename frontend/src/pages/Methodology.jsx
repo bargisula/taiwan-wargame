@@ -244,10 +244,11 @@ fuel_air_mult = max(0.40, 1.0 − (current_day − threshold) / threshold)
         <Table
           headers={['值', '說明', '運輸船配置']}
           rows={[
-            ['DIRECT_NORTH', '直攻北部（台北方向）', '全部 NORTH'],
-            ['DIRECT_SOUTH', '直攻南部（高雄方向）', '全部 SOUTH'],
-            ['PINCER', '南北鉗形包圍', '輪流 NORTH / SOUTH'],
-            ['ENVELOPMENT', '東岸迂迴包圍', '輪流 NORTH / EAST'],
+            ['DIRECT_NORTH',   '直攻北部（台北方向）', '全部 NORTH → 金山/淡水/桃園隨機'],
+            ['DIRECT_CENTRAL', '直攻中部（台中/布袋）', '全部 CENTRAL → 台中/布袋隨機'],
+            ['DIRECT_SOUTH',   '直攻南部（高雄方向）', '全部 SOUTH → 台南/高雄隨機'],
+            ['PINCER',         '南北鉗形包圍', '第1船 NORTH，第2船 SOUTH'],
+            ['ENVELOPMENT',    '東岸迂迴包圍', '輪流 NORTH / EAST'],
           ]}
         />
 
@@ -477,7 +478,7 @@ AGGRESSIVE → 消耗率 = 0.20 / 1.30 ≈ 0.154（相同庫存可打更多次�
           ]}
         />
         <Note>水雷依 mine_density 部署至有 beach_landing_zones 的灘頭。PLA 運輸艦抵達時隨機抽取該方向一個灘頭登陸。</Note>
-        <Warn>movement_cost（移動成本）與子區域細緻鄰接圖已定義於設定檔，但目前引擎尚未讀取，屬於未來功能預留。</Warn>
+        <Note>movement_cost 已套用於地面戰鬥：PLA 攻入高移動成本地形時，攻擊倍率 = 1 / movement_cost（例：urban 1.5 → 攻擊力 ×0.67）。子區域細緻鄰接圖亦已啟用，砲兵與地面部隊的目標搜尋改用 sub-region 精確鄰接關係，水雷亦依 landing_zone 子區域精確部署。</Note>
       </Section>
 
       {/* ── 4. 十三大戰鬥階段 ── */}

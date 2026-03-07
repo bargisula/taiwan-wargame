@@ -287,8 +287,8 @@ events:
     prob_max: 0.40            # 上限 40%
     strategy_filter: null
     effects:
-      roc_hit_rate: 0.05          # USSupportModifier 讀取（累加 delta）
-      pla_radar_efficiency: -0.05 # USSupportModifier 讀取（負值為懲罰）
+      roc_hit_rate_delta: 0.05          # USSupportModifier 累加至 roc_hit_rate
+      pla_radar_efficiency_delta: -0.05 # USSupportModifier 累加至 pla_radar_efficiency
     duration_turns: 999
     once: false               # 可多次，累積
 

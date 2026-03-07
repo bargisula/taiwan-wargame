@@ -37,7 +37,7 @@ const DEFAULT_SCENARIO = {
     },
     nuclear: {
       allowed: false,
-      trigger_pla_strength_threshold: 0.20,
+      trigger_pla_total_strength_ratio: 0.40,
       hit_probability: 0.40,
       carrier_hp_damage_on_miss: 0.30,
       trigger_probability: 0.35,
@@ -351,10 +351,11 @@ export default function ScenarioBuilder({ onSave, initialScenario, onCancel }) {
           <Select value={form.pla_initial.campaign_plan}
             onChange={(v) => set('pla_initial.campaign_plan', v)}
             options={[
-              ['DIRECT_NORTH', '直攻北部'],
-              ['DIRECT_SOUTH', '直攻南部'],
-              ['PINCER', '鉗形攻勢'],
-              ['ENVELOPMENT', '包圍'],
+              ['DIRECT_NORTH',   '直攻北部（金山/淡水/桃園）'],
+              ['DIRECT_CENTRAL', '直攻中部（台中/布袋）'],
+              ['DIRECT_SOUTH',   '直攻南部（台南/高雄）'],
+              ['PINCER',         '南北鉗形'],
+              ['ENVELOPMENT',    '北+東包夾'],
             ]} />
         </Field>
         <Field label={`PLA 情報品質: ${form.pla_initial.intelligence.quality}`}>
@@ -418,10 +419,10 @@ export default function ScenarioBuilder({ onSave, initialScenario, onCancel }) {
             onChange={(v) => set('pla_initial.nuclear.allowed', v)} />
           {form.pla_initial.nuclear?.allowed && (
             <div className="grid grid-cols-2 gap-3">
-              <Field label={`觸發兵力門檻: <${((form.pla_initial.nuclear?.trigger_pla_strength_threshold || 0.20) * 100).toFixed(0)}%`}
+              <Field label={`觸發兵力門檻: <${((form.pla_initial.nuclear?.trigger_pla_total_strength_ratio || 0.20) * 100).toFixed(0)}%`}
                 hint="PLA島上兵力低於此值才可能觸發">
-                <Slider value={form.pla_initial.nuclear?.trigger_pla_strength_threshold || 0.20}
-                  onChange={(v) => set('pla_initial.nuclear.trigger_pla_strength_threshold', v)}
+                <Slider value={form.pla_initial.nuclear?.trigger_pla_total_strength_ratio || 0.20}
+                  onChange={(v) => set('pla_initial.nuclear.trigger_pla_total_strength_ratio', v)}
                   min={0.05} max={0.50} step={0.05} />
               </Field>
               <Field label={`命中航母機率: ${((form.pla_initial.nuclear?.hit_probability || 0.40) * 100).toFixed(0)}%`}>

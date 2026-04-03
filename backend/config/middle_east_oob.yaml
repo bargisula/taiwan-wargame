@@ -1,0 +1,304 @@
+# backend/config/middle_east_oob.yaml
+# 美伊衝突 Order of Battle
+# 格式與 oob_config.yaml 相同，引擎可直接讀取
+
+# ── 美軍（US）——攻方 ────────────────────────────────────────────
+us_forces:
+
+  # 空中力量
+  - name: "第9航空隊 (烏代德)"
+    unit_type: AIR
+    echelon: DIVISION
+    region: QATAR
+    strength: 0.95
+    firepower: 0.90
+    defense: 0.35
+    latitude: 25.12
+    longitude: 51.31
+    notes: "F-15E / F-35A / B-52H，主要打擊平台"
+
+  - name: "第380航空遠征聯隊 (阿爾達夫拉)"
+    unit_type: AIR
+    echelon: BRIGADE
+    region: UAE
+    strength: 0.90
+    firepower: 0.88
+    defense: 0.35
+    latitude: 24.24
+    longitude: 54.55
+    notes: "F-22A / F-35A / U-2S 偵察"
+
+  - name: "B-2 轟炸機分隊 (迪亞哥加西亞)"
+    unit_type: AIR
+    echelon: REGIMENT
+    region: DIEGO_GARCIA
+    strength: 0.85
+    firepower: 0.95
+    defense: 0.20
+    latitude: -7.31
+    longitude: 72.43
+    notes: "戰略轟炸，可掛 GBU-57 鑽地彈攻擊地下設施"
+
+  - name: "以色列空軍 F-35I (內瓦提姆)"
+    unit_type: AIR
+    echelon: BRIGADE
+    region: ISRAEL
+    strength: 0.88
+    firepower: 0.85
+    defense: 0.40
+    latitude: 31.21
+    longitude: 34.99
+    notes: "協同打擊，以色列自主行動"
+
+  # 海軍
+  - name: "USS 傑拉德·福特號 (CVN-78) 打擊群"
+    unit_type: CARRIER_GROUP
+    echelon: FLEET
+    region: PERSIAN_GULF
+    strength: 0.92
+    firepower: 0.88
+    defense: 0.72
+    latitude: 26.00
+    longitude: 53.00
+    notes: "Ford 級核動力航母 CVN-78，F/A-18E/F × 44、EA-18G × 5、E-2D × 4。護航：CG-62、DDG × 3"
+
+  - name: "USS 亞伯拉罕·林肯號 (CVN-72) 打擊群"
+    unit_type: CARRIER_GROUP
+    echelon: FLEET
+    region: ARABIAN_SEA
+    strength: 0.90
+    firepower: 0.85
+    defense: 0.70
+    latitude: 23.50
+    longitude: 61.00
+    notes: "Nimitz 級核動力航母 CVN-72，F/A-18E/F × 44、F-35C × 10。護航：DDG × 2、SSN × 1，阿拉伯海外線"
+
+  - name: "神盾驅逐艦群 (BMD任務)"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: ARABIAN_SEA
+    strength: 0.88
+    firepower: 0.60
+    defense: 0.75
+    latitude: 24.50
+    longitude: 57.50
+    notes: "Arleigh Burke，SM-3 彈道飛彈防禦"
+
+  # 飛彈
+  - name: "戰斧巡弋飛彈 (艦射)"
+    unit_type: MISSILE
+    echelon: REGIMENT
+    region: ARABIAN_SEA
+    strength: 0.90
+    firepower: 0.80
+    defense: 0.10
+    latitude: 24.00
+    longitude: 58.00
+    max_salvos:
+      ballistic_missile: 150
+    notes: "Block V TLAM，打擊精確固定目標"
+
+  # 特種部隊
+  - name: "JSOC 特種作戰司令部"
+    unit_type: SOF
+    echelon: REGIMENT
+    region: QATAR
+    strength: 0.92
+    firepower: 0.80
+    defense: 0.30
+    latitude: 25.30
+    longitude: 51.60
+    notes: "Delta Force / SEAL Team 6，滲透伊朗地下設施，Turn 5+ 可部署"
+
+  # 防空
+  - name: "愛國者 PAC-3 (卡達)"
+    unit_type: AIR_DEFENSE
+    echelon: BRIGADE
+    region: QATAR
+    strength: 0.90
+    firepower: 0.70
+    defense: 0.65
+    latitude: 25.30
+    longitude: 51.50
+    notes: "基地防護，攔截彈道飛彈"
+
+  - name: "THAAD (科威特)"
+    unit_type: AIR_DEFENSE
+    echelon: REGIMENT
+    region: KUWAIT
+    strength: 0.88
+    firepower: 0.75
+    defense: 0.60
+    latitude: 29.00
+    longitude: 47.80
+    notes: "末段高空攔截"
+
+
+# ── 伊朗（IRAN）——守方 ───────────────────────────────────────
+iran_forces:
+
+  # 無人機部隊
+  - name: "IRGC 沙赫德無人機隊"
+    unit_type: DRONE
+    echelon: DIVISION
+    region: IRAN_CENTRAL
+    strength: 0.90
+    firepower: 0.45
+    defense: 0.20
+    latitude: 32.00
+    longitude: 51.00
+    max_salvos:
+      drone: 2000
+    notes: "Shahed-136/238 自殺式無人機，飽和攻擊，單架損傷低但量大"
+
+  # 飛彈部隊（最重要）
+  - name: "IRGC 飛彈軍 (沙希德德西)"
+    unit_type: MISSILE
+    echelon: DIVISION
+    region: IRAN_CENTRAL
+    strength: 0.90
+    firepower: 0.88
+    defense: 0.50
+    latitude: 33.49
+    longitude: 48.35
+    max_salvos:
+      ballistic_missile: 300
+    notes: "Shahab-3 / Ghadr / Sejjil，射程覆蓋全中東"
+
+  - name: "IRGC 飛彈軍 (帕爾欽)"
+    unit_type: MISSILE
+    echelon: BRIGADE
+    region: IRAN_CENTRAL
+    strength: 0.85
+    firepower: 0.85
+    defense: 0.65
+    latitude: 35.52
+    longitude: 51.77
+    max_salvos:
+      ballistic_missile: 200
+    notes: "Fateh-110 / Zolfaghar 精確彈"
+
+  # 空軍
+  - name: "伊朗空軍第1聯隊 (馬赫拉巴德)"
+    unit_type: AIR
+    echelon: BRIGADE
+    region: IRAN_NORTH
+    strength: 0.70
+    firepower: 0.65
+    defense: 0.40
+    latitude: 35.69
+    longitude: 51.31
+    notes: "F-14A Tomcat（老化）、F-4E"
+
+  - name: "伊朗空軍第2聯隊 (大不里士)"
+    unit_type: AIR
+    echelon: REGIMENT
+    region: IRAN_NW
+    strength: 0.65
+    firepower: 0.60
+    defense: 0.35
+    latitude: 38.13
+    longitude: 46.23
+    notes: "Su-24MK 攻擊機"
+
+  - name: "伊朗空軍第3聯隊 (沙希德諾日)"
+    unit_type: AIR
+    echelon: REGIMENT
+    region: IRAN_WEST
+    strength: 0.68
+    firepower: 0.62
+    defense: 0.35
+    latitude: 35.21
+    longitude: 48.65
+    notes: "Su-24 / MiG-29"
+
+  # 防空
+  - name: "S-300PMU2 (德黑蘭防空)"
+    unit_type: AIR_DEFENSE
+    echelon: BRIGADE
+    region: IRAN_NORTH
+    strength: 0.82
+    firepower: 0.75
+    defense: 0.55
+    latitude: 35.80
+    longitude: 51.50
+    notes: "俄製 S-300，射程 200km，保護核心節點"
+
+  - name: "Bavar-373 防空系統"
+    unit_type: AIR_DEFENSE
+    echelon: REGIMENT
+    region: IRAN_CENTRAL
+    strength: 0.75
+    firepower: 0.70
+    defense: 0.50
+    latitude: 34.00
+    longitude: 51.00
+    notes: "伊朗國產長程防空，類 S-300 性能"
+
+  - name: "Khordad-15 短中程防空"
+    unit_type: AIR_DEFENSE
+    echelon: REGIMENT
+    region: IRAN_SOUTH
+    strength: 0.72
+    firepower: 0.65
+    defense: 0.45
+    latitude: 28.00
+    longitude: 55.00
+    notes: "覆蓋霍爾木茲海峽方向"
+
+  # 海軍
+  - name: "IRGC 海軍 (班達爾阿巴斯)"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: IRAN_SOUTH
+    strength: 0.80
+    firepower: 0.60
+    defense: 0.40
+    latitude: 27.18
+    longitude: 56.27
+    notes: "快艇蜂群、反艦飛彈艇，霍爾木茲封鎖主力"
+
+  - name: "伊朗正規海軍"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: IRAN_SOUTH
+    strength: 0.65
+    firepower: 0.55
+    defense: 0.45
+    latitude: 27.50
+    longitude: 57.00
+    notes: "護衛艦 × 3、潛艦 × 3（基洛級）"
+
+  - name: "伊朗潛艦部隊"
+    unit_type: SUBMARINE
+    echelon: SQUADRON
+    region: IRAN_SOUTH
+    strength: 0.70
+    firepower: 0.65
+    defense: 0.60
+    latitude: 26.50
+    longitude: 58.00
+    notes: "基洛級 × 3、微型潛艦 × 多"
+
+  # 地面部隊（守備）
+  - name: "IRGC 地面部隊 (西部)"
+    unit_type: GROUND
+    echelon: DIVISION
+    region: IRAN_WEST
+    strength: 0.85
+    firepower: 0.65
+    defense: 0.70
+    latitude: 34.00
+    longitude: 46.50
+    notes: "防禦伊朗西部，抵禦地面入侵"
+
+  - name: "IRGC 地面部隊 (中部)"
+    unit_type: GROUND
+    echelon: DIVISION
+    region: IRAN_CENTRAL
+    strength: 0.82
+    firepower: 0.62
+    defense: 0.68
+    latitude: 34.50
+    longitude: 51.00
+    notes: "德黑蘭外圍防禦"

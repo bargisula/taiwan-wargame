@@ -1,0 +1,229 @@
+# me_terrain_config.yaml
+# 中東作戰劇院地形配置 v1.0
+# 模擬假想美以聯軍地面突擊伊朗核設施情景
+# 攻方從波灣基地出發，目標佔領/摧毀核設施節點
+
+version: "1.0"
+
+sub_regions:
+
+  # ─── 出發基地（landing_zone: true，視同灘頭）─────────────────────────────
+  BASE_AL_UDEID:
+    name: "烏代德空軍基地（卡達）"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.0
+    landing_zone: true
+    is_passable: true
+    has_airport: true
+    lat: 25.1174
+    lng: 51.3151
+    parent_region: "GULF_BASES"
+
+  BASE_KUWAIT:
+    name: "阿里法揚基地（科威特）"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.0
+    landing_zone: true
+    is_passable: true
+    has_airport: true
+    lat: 29.1951
+    lng: 48.0048
+    parent_region: "GULF_BASES"
+
+  BASE_AL_DHAFRA:
+    name: "艾達法拉空軍基地（阿聯酋）"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.0
+    landing_zone: true
+    is_passable: true
+    has_airport: true
+    lat: 24.2483
+    lng: 54.5476
+    parent_region: "GULF_BASES"
+
+  # ─── 伊朗邊境地區 ──────────────────────────────────────────────────────────
+  IR_KHUZESTAN:
+    name: "胡齊斯坦省（西南門戶）"
+    type: "PLAIN"
+    defense_multiplier: 1.2
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 31.3
+    lng: 48.7
+    parent_region: "IR_WEST"
+
+  IR_HORMOZGAN:
+    name: "霍爾木茲甘省（海峽岸）"
+    type: "PLAIN"
+    defense_multiplier: 1.1
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    lat: 27.1
+    lng: 56.3
+    parent_region: "IR_SOUTH"
+
+  IR_BUSHEHR_COAST:
+    name: "布希爾海岸省"
+    type: "PORT_CITY"
+    defense_multiplier: 1.4
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 28.9
+    lng: 50.8
+    parent_region: "IR_SOUTH"
+
+  IR_KURDISTAN_WEST:
+    name: "庫爾德斯坦西部山區"
+    type: "HIGHLAND"
+    defense_multiplier: 1.7
+    movement_cost: 2.0
+    landing_zone: false
+    is_passable: true
+    lat: 35.3
+    lng: 46.2
+    parent_region: "IR_WEST"
+
+  # ─── 扎格羅斯山脈（主要障礙）──────────────────────────────────────────────
+  IR_ZAGROS_MOUNTAINS:
+    name: "扎格羅斯山脈"
+    type: "HIGHLAND"
+    defense_multiplier: 2.0
+    movement_cost: 2.5
+    landing_zone: false
+    is_passable: true
+    lat: 33.0
+    lng: 49.5
+    parent_region: "IR_CENTRAL"
+
+  # ─── 伊朗內陸省份 ──────────────────────────────────────────────────────────
+  IR_FARS:
+    name: "法爾斯省（設拉子）"
+    type: "PLAIN"
+    defense_multiplier: 1.2
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 29.5
+    lng: 52.5
+    parent_region: "IR_CENTRAL"
+
+  IR_ISFAHAN_PROVINCE:
+    name: "伊斯法罕省"
+    type: "URBAN"
+    defense_multiplier: 1.6
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    has_airport: true
+    lat: 32.6
+    lng: 51.7
+    parent_region: "IR_CENTRAL"
+
+  IR_MARKAZI:
+    name: "馬爾卡齊省（阿拉克地區）"
+    type: "PLAIN"
+    defense_multiplier: 1.2
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    lat: 34.1
+    lng: 49.4
+    parent_region: "IR_CENTRAL"
+
+  IR_QOM_PROVINCE:
+    name: "庫姆省"
+    type: "PLAIN"
+    defense_multiplier: 1.3
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 34.6
+    lng: 50.9
+    parent_region: "IR_CENTRAL"
+
+  IR_TEHRAN:
+    name: "德黑蘭"
+    type: "URBAN"
+    defense_multiplier: 2.0
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    has_airport: true
+    lat: 35.7
+    lng: 51.4
+    parent_region: "IR_NORTH"
+
+  # ─── 核設施（主要戰略目標）────────────────────────────────────────────────
+  NUC_NATANZ:
+    name: "納坦茲鈾濃縮設施"
+    type: "URBAN"
+    defense_multiplier: 2.5
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 33.72
+    lng: 51.73
+    parent_region: "IR_CENTRAL"
+
+  NUC_FORDOW:
+    name: "福爾多地下濃縮設施"
+    type: "URBAN"
+    defense_multiplier: 3.0
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 34.88
+    lng: 50.57
+    parent_region: "IR_CENTRAL"
+
+  NUC_ARAK:
+    name: "阿拉克重水反應爐"
+    type: "URBAN"
+    defense_multiplier: 1.8
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    lat: 34.10
+    lng: 49.60
+    parent_region: "IR_CENTRAL"
+
+  NUC_BUSHEHR_PLANT:
+    name: "布希爾核電站"
+    type: "PORT_CITY"
+    defense_multiplier: 1.8
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 28.83
+    lng: 50.90
+    parent_region: "IR_SOUTH"
+
+# ─── 節點連接圖 ───────────────────────────────────────────────────────────────
+# 單向定義，引擎自動建雙向
+adjacency:
+  BASE_AL_UDEID:   ["BASE_KUWAIT", "BASE_AL_DHAFRA", "IR_KHUZESTAN", "IR_BUSHEHR_COAST"]
+  BASE_KUWAIT:     ["BASE_AL_UDEID", "IR_KHUZESTAN", "IR_KURDISTAN_WEST"]
+  BASE_AL_DHAFRA:  ["BASE_AL_UDEID", "IR_HORMOZGAN"]
+
+  IR_KHUZESTAN:       ["IR_ZAGROS_MOUNTAINS", "IR_BUSHEHR_COAST"]
+  IR_HORMOZGAN:       ["IR_FARS", "IR_BUSHEHR_COAST"]
+  IR_BUSHEHR_COAST:   ["NUC_BUSHEHR_PLANT", "IR_FARS"]
+  IR_KURDISTAN_WEST:  ["IR_ZAGROS_MOUNTAINS", "IR_MARKAZI"]
+
+  IR_ZAGROS_MOUNTAINS: ["IR_ISFAHAN_PROVINCE", "IR_MARKAZI", "IR_FARS"]
+  IR_FARS:             ["IR_ISFAHAN_PROVINCE"]
+  IR_ISFAHAN_PROVINCE: ["NUC_NATANZ", "IR_QOM_PROVINCE", "IR_MARKAZI"]
+  IR_MARKAZI:          ["NUC_ARAK", "IR_QOM_PROVINCE"]
+  IR_QOM_PROVINCE:     ["NUC_FORDOW", "IR_TEHRAN"]
+
+  NUC_NATANZ:       ["IR_QOM_PROVINCE"]
+  NUC_FORDOW:       []
+  NUC_ARAK:         ["IR_QOM_PROVINCE"]
+  NUC_BUSHEHR_PLANT: []
+  IR_TEHRAN:        []

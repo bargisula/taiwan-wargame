@@ -1,0 +1,222 @@
+# ds_terrain_config.yaml
+# 沙漠風暴地面戰劇院地形配置 v1.0
+# 1991年波灣戰爭：聯軍解放科威特
+# 攻方 = 多國聯軍（美/英/阿拉伯）
+# 守方 = 伊拉克軍（含共和國衛隊）
+# 勝利條件：佔領科威特市
+
+version: "1.0"
+
+sub_regions:
+
+  # ─── 聯軍出發陣地（landing_zone: true）──────────────────────────────────────
+  BASE_EASTERN_SAUDI:
+    name: "東部沙烏地陣地（美軍I MEF/阿聯軍）"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.0
+    landing_zone: true
+    is_passable: true
+    has_airport: true
+    lat: 27.50
+    lng: 48.70
+    parent_region: "COALITION_BASES"
+
+  BASE_HAFR_AL_BATIN:
+    name: "哈夫爾·巴廷陣地（第VII軍右翼）"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.0
+    landing_zone: true
+    is_passable: true
+    has_airport: true
+    lat: 28.43
+    lng: 45.97
+    parent_region: "COALITION_BASES"
+
+  BASE_KING_KHALID:
+    name: "哈立德國王軍事城（第VII軍左勾拳）"
+    type: "BEACH"
+    defense_multiplier: 0.3
+    movement_cost: 1.0
+    landing_zone: true
+    is_passable: true
+    has_airport: true
+    lat: 27.90
+    lng: 45.52
+    parent_region: "COALITION_BASES"
+
+  # ─── 科威特（主要戰場）───────────────────────────────────────────────────────
+  KW_SOUTH:
+    name: "科威特南部防線"
+    type: "PLAIN"
+    defense_multiplier: 1.5    # 伊拉克沙堤+油壕防禦
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    lat: 28.85
+    lng: 47.70
+    parent_region: "KUWAIT"
+
+  KW_CENTRAL:
+    name: "科威特中部地帶"
+    type: "PLAIN"
+    defense_multiplier: 1.3
+    movement_cost: 1.1
+    landing_zone: false
+    is_passable: true
+    lat: 29.15
+    lng: 47.80
+    parent_region: "KUWAIT"
+
+  KW_KUWAIT_CITY:
+    name: "科威特市"
+    type: "URBAN"
+    defense_multiplier: 1.8
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 29.37
+    lng: 47.98
+    parent_region: "KUWAIT"
+
+  KW_COAST:
+    name: "科威特灣海岸線"
+    type: "PORT_CITY"
+    defense_multiplier: 1.4
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 29.10
+    lng: 48.10
+    parent_region: "KUWAIT"
+
+  # ─── 伊拉克南部（共和國衛隊陣地）────────────────────────────────────────────
+  IQ_WADI_AL_BATIN:
+    name: "巴廷河谷（東部鉗形）"
+    type: "HIGHLAND"
+    defense_multiplier: 1.6
+    movement_cost: 1.5
+    landing_zone: false
+    is_passable: true
+    lat: 29.80
+    lng: 46.80
+    parent_region: "IQ_SOUTH"
+
+  IQ_RGFC_TAWAKALNA:
+    name: "塔瓦卡爾納共和國衛隊師"
+    type: "PLAIN"
+    defense_multiplier: 2.2    # 精銳共和國衛隊
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 29.70
+    lng: 47.20
+    parent_region: "IQ_SOUTH"
+
+  IQ_RGFC_MEDINA:
+    name: "麥地那共和國衛隊師"
+    type: "PLAIN"
+    defense_multiplier: 2.2
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 30.00
+    lng: 46.90
+    parent_region: "IQ_SOUTH"
+
+  IQ_RGFC_HAMMURABI:
+    name: "漢謨拉比共和國衛隊師（預備隊）"
+    type: "PLAIN"
+    defense_multiplier: 2.0
+    movement_cost: 1.1
+    landing_zone: false
+    is_passable: true
+    lat: 30.30
+    lng: 47.10
+    parent_region: "IQ_SOUTH"
+
+  IQ_BASRA:
+    name: "巴士拉（伊拉克南部重鎮）"
+    type: "PORT_CITY"
+    defense_multiplier: 2.0
+    movement_cost: 1.4
+    landing_zone: false
+    is_passable: true
+    lat: 30.51
+    lng: 47.81
+    parent_region: "IQ_SOUTH"
+
+  IQ_NASIRIYAH:
+    name: "納西里耶（幼發拉底河渡口）"
+    type: "URBAN"
+    defense_multiplier: 1.6
+    movement_cost: 1.3
+    landing_zone: false
+    is_passable: true
+    lat: 31.05
+    lng: 46.25
+    parent_region: "IQ_CENTRAL"
+
+  IQ_HIGHWAY_8:
+    name: "8號公路（伊軍撤退幹道）"
+    type: "PLAIN"
+    defense_multiplier: 1.2
+    movement_cost: 1.0
+    landing_zone: false
+    is_passable: true
+    lat: 30.70
+    lng: 46.50
+    parent_region: "IQ_CENTRAL"
+
+  # ─── 西部沙漠（左勾拳路線）──────────────────────────────────────────────────
+  IQ_WEST_DESERT:
+    name: "伊拉克西部沙漠（左勾拳走廊）"
+    type: "PLAIN"
+    defense_multiplier: 0.9    # 沙漠空曠，伊軍部署薄弱
+    movement_cost: 1.2
+    landing_zone: false
+    is_passable: true
+    lat: 30.20
+    lng: 44.50
+    parent_region: "IQ_WEST"
+
+  IQ_TALLIL:
+    name: "塔利爾空軍基地"
+    type: "URBAN"
+    defense_multiplier: 1.5
+    movement_cost: 1.1
+    landing_zone: false
+    is_passable: true
+    has_airport: true
+    lat: 30.95
+    lng: 46.09
+    parent_region: "IQ_CENTRAL"
+
+# ─── 節點連接圖 ───────────────────────────────────────────────────────────────
+# 單向定義，引擎自動建雙向
+adjacency:
+  # 聯軍基地 → 前線
+  BASE_EASTERN_SAUDI:  ["KW_SOUTH", "KW_COAST", "IQ_WADI_AL_BATIN"]
+  BASE_HAFR_AL_BATIN:  ["IQ_WADI_AL_BATIN", "IQ_RGFC_TAWAKALNA", "KW_SOUTH"]
+  BASE_KING_KHALID:    ["IQ_WEST_DESERT", "IQ_RGFC_MEDINA"]
+
+  # 科威特戰場
+  KW_SOUTH:    ["KW_CENTRAL", "IQ_RGFC_TAWAKALNA"]
+  KW_CENTRAL:  ["KW_KUWAIT_CITY", "KW_COAST", "IQ_RGFC_TAWAKALNA"]
+  KW_COAST:    ["KW_KUWAIT_CITY"]
+
+  # 共和國衛隊陣地
+  IQ_WADI_AL_BATIN:    ["IQ_RGFC_TAWAKALNA"]
+  IQ_RGFC_TAWAKALNA:   ["IQ_RGFC_MEDINA", "IQ_RGFC_HAMMURABI", "KW_KUWAIT_CITY"]
+  IQ_RGFC_MEDINA:      ["IQ_RGFC_HAMMURABI", "IQ_HIGHWAY_8"]
+  IQ_RGFC_HAMMURABI:   ["IQ_BASRA", "IQ_HIGHWAY_8"]
+
+  # 左勾拳路線
+  IQ_WEST_DESERT: ["IQ_TALLIL", "IQ_NASIRIYAH", "IQ_HIGHWAY_8", "IQ_RGFC_TAWAKALNA"]  # 深翼包抄可直取塔瓦卡爾納
+  IQ_TALLIL:      ["IQ_NASIRIYAH", "IQ_HIGHWAY_8"]
+  IQ_NASIRIYAH:   ["IQ_HIGHWAY_8", "IQ_BASRA"]
+  IQ_HIGHWAY_8:   ["IQ_BASRA", "IQ_RGFC_HAMMURABI"]
+
+  IQ_BASRA: []
+  KW_KUWAIT_CITY: []

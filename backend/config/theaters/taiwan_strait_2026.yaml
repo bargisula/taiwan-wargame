@@ -1,0 +1,370 @@
+# ============================================================
+# Theater Config: Taiwan Strait 2026
+# theater.type = CURRENT（現實預測模式）
+# 驗證 schema 能否涵蓋台海場景
+# ============================================================
+
+theater:
+  id: TAIWAN_STRAIT_2026
+  name: "台灣海峽 2026"
+  type: CURRENT
+  description: "解放軍武力統台 vs ROC防衛 + 美軍介入"
+  classification: PUBLIC
+
+
+time:
+  turns_per_day: 3
+  max_days: 30
+  phases:
+    - phase_id: MISSILE_STRIKE
+      name: "飛彈打擊階段"
+      start_day: 1
+      end_day: 3
+      turns_per_day: 3
+      description: "PLA飛彈癱瘓台灣防空、基礎設施"
+    - phase_id: AIR_SEA
+      name: "制空制海階段"
+      start_day: 4
+      end_day: 7
+      turns_per_day: 3
+      description: "爭奪台海制空制海權"
+    - phase_id: AMPHIBIOUS
+      name: "兩棲登陸階段"
+      start_day: 8
+      end_day: null
+      turns_per_day: 3
+      description: "解放軍登陸台灣本島"
+
+
+sides:
+  side_a:
+    id: PLA
+    name: "解放軍"
+    role: ATTACKER
+    controllable: true
+    color: "#dc2626"
+    morale_base: 0.82
+    political_will: 0.90        # 習近平政治代價極高，不輕易停手
+    leadership_profile:
+      style: AGGRESSIVE
+      competence: 0.75
+      risk_tolerance: 0.72
+      notes: "習近平個人化決策，完成統一的政治壓力，對傷亡承受度高"
+
+  side_b:
+    id: ROC_US
+    name: "台灣+美軍"
+    role: DEFENDER
+    controllable: true
+    color: "#2563eb"
+    morale_base: 0.78
+    political_will: 0.65        # 美國國內政治、盟友協調複雜
+    leadership_profile:
+      style: CAUTIOUS
+      competence: 0.80
+      risk_tolerance: 0.50
+      notes: "台灣民心士氣關鍵；美軍介入時機取決於國會授權速度"
+
+
+geography:
+  map_bounds: [118.0, 21.0, 126.0, 27.0]
+  terrain_type: OCEAN
+  regions:
+    - region_id: TAIWAN_NORTH
+      name: "台灣北部"
+      terrain: URBAN
+      adjacency: [TAIWAN_CENTRAL, TAIWAN_STRAIT_NORTH]
+      weather_modifier: 0.85
+    - region_id: TAIWAN_CENTRAL
+      name: "台灣中部"
+      terrain: MOUNTAIN
+      adjacency: [TAIWAN_NORTH, TAIWAN_SOUTH]
+      weather_modifier: 0.80
+    - region_id: TAIWAN_SOUTH
+      name: "台灣南部"
+      terrain: URBAN
+      adjacency: [TAIWAN_CENTRAL, TAIWAN_STRAIT_SOUTH]
+      weather_modifier: 0.90
+    - region_id: TAIWAN_STRAIT_NORTH
+      name: "台灣海峽北部"
+      terrain: OCEAN
+      adjacency: [TAIWAN_NORTH, FUJIAN]
+      weather_modifier: 0.75
+    - region_id: TAIWAN_STRAIT_SOUTH
+      name: "台灣海峽南部"
+      terrain: OCEAN
+      adjacency: [TAIWAN_SOUTH, GUANGDONG]
+      weather_modifier: 0.80
+    - region_id: FUJIAN
+      name: "福建"
+      terrain: MIXED
+      adjacency: [TAIWAN_STRAIT_NORTH]
+      weather_modifier: 0.88
+    - region_id: EAST_CHINA_SEA
+      name: "東海"
+      terrain: OCEAN
+      adjacency: [TAIWAN_NORTH, OKINAWA]
+      weather_modifier: 0.70
+    - region_id: OKINAWA
+      name: "沖繩（美軍基地）"
+      terrain: OCEAN
+      adjacency: [EAST_CHINA_SEA]
+      weather_modifier: 0.85
+    - region_id: PHILIPPINE_SEA
+      name: "菲律賓海（航母）"
+      terrain: OCEAN
+      adjacency: [TAIWAN_SOUTH, EAST_CHINA_SEA]
+      weather_modifier: 0.88
+
+
+weather:
+  enabled: true
+  base_condition: CLEAR
+  change_probability: 0.20
+  conditions:
+    - condition: TYPHOON
+      air_modifier: 0.15        # 颱風幾乎阻止空中行動
+      ground_modifier: 0.40
+      visibility: 0.20
+    - condition: CLEAR
+      air_modifier: 1.00
+      ground_modifier: 1.00
+      visibility: 1.0
+
+
+turn_phases:
+  - hook: environmental
+    enabled: true
+    params:
+      apply_typhoon: true
+      typhoon_season: [7, 10]   # 7-10月颱風季
+
+  - hook: international
+    enabled: true
+    params:
+      us_intervention_day: 3    # 美軍介入的基準天數
+      japan_basing: true
+
+  - hook: events
+    enabled: true
+    params: {}
+
+  - hook: strikes
+    enabled: true
+    params:
+      attacker_side: PLA
+      missile_salvo: true
+      target_priority: [AIR_BASE, NAVAL_BASE, RADAR, COMMAND]
+
+  - hook: air_combat
+    enabled: true
+    params:
+      contested_zones: [TAIWAN_STRAIT_NORTH, TAIWAN_STRAIT_SOUTH]
+
+  - hook: naval_combat
+    enabled: true
+    params:
+      submarine_warfare: true
+      mine_warfare: true
+
+  - hook: ground_combat
+    enabled: true
+    params:
+      only_in_phase: AMPHIBIOUS
+      amphibious_model: true    # 需要海灘突破邏輯
+
+  - hook: logistics
+    enabled: true
+    params:
+      pla_supply_vulnerability: 0.35  # 台灣可攻擊渡輪補給線
+
+  - hook: morale
+    enabled: true
+    params:
+      civilian_morale_tracking: true  # 台灣民心是關鍵變數
+
+  - hook: political
+    enabled: true
+    params:
+      mechanics: [US_INTERVENTION, JAPAN_BASING, NUCLEAR_THRESHOLD]
+
+  - hook: victory_check
+    enabled: true
+    params: {}
+
+
+special_mechanics:
+  - mechanic_id: US_INTERVENTION
+    name: "美軍介入時機"
+    trigger: "day >= us_intervention_day"
+    hook: international
+    params:
+      base_day: 3
+      probability_per_day: 0.25
+      on_intervene:
+        add_units: [USS_CARRIER_GROUP, USAF_OKINAWA]
+        pla_strike_modifier: 0.70   # 美軍介入後PLA打擊效率下降
+
+  - mechanic_id: TYPHOON_WINDOW
+    name: "颱風登陸視窗"
+    trigger: "month in [7, 8, 9, 10]"
+    hook: environmental
+    params:
+      blocks_amphibious: true
+      pla_must_wait: true
+
+  - mechanic_id: NUCLEAR_THRESHOLD
+    name: "核武門檻"
+    trigger: "pla_casualties > 50000 OR invasion_fails"
+    hook: political
+    params:
+      escalation_probability: 0.08
+      warning_threshold: 0.05
+
+  - mechanic_id: TAIWAN_CIVILIAN_RESISTANCE
+    name: "台灣民心與城市抵抗"
+    trigger: "phase == AMPHIBIOUS"
+    hook: ground_combat
+    params:
+      urban_defense_bonus: 0.25
+      morale_decay_on_atrocity: 0.30
+
+
+decision_points:
+  # ── PLA 決策點 ──────────────────────────────────────────────
+  - dp_id: PLA_TIMING
+    name: "發動時機"
+    side: PLA
+    trigger_turn: 0
+    description: "颱風季前後、美國政治週期的選擇"
+    choices:
+      - choice_id: PRE_TYPHOON
+        label: "颱風季前（春季）"
+        description: "天氣有利，但美軍部署時間充裕"
+      - choice_id: WINTER
+        label: "冬季登陸"
+        description: "海況惡劣，但美軍注意力分散"
+
+  - dp_id: PLA_DECAPITATION
+    name: "首波打擊目標"
+    side: PLA
+    trigger_turn: 0
+    description: "飛彈首波優先打擊空軍、通訊或領導層"
+    choices:
+      - choice_id: AIRFIELDS
+        label: "優先摧毀台灣空軍"
+      - choice_id: DECAPITATION
+        label: "優先打擊指揮通訊"
+      - choice_id: PORTS
+        label: "優先封鎖港口"
+
+  # ── ROC/US 決策點 ────────────────────────────────────────────
+  - dp_id: US_PREPOSITION
+    name: "美軍預置"
+    side: ROC_US
+    trigger_turn: 0
+    description: "戰前美軍是否預置兵力"
+    choices:
+      - choice_id: PREPOSITIONED
+        label: "預置（政治代價高）"
+        description: "介入更快但激怒北京"
+      - choice_id: REACTIVE
+        label: "事後介入（歷史模式）"
+        description: "介入延遲3-5天但政治阻力低"
+
+  - dp_id: ROC_ASYMMETRIC
+    name: "台灣非對稱戰術"
+    side: ROC_US
+    trigger_turn: 0
+    description: "豪豬戰略 vs 傳統防禦"
+    choices:
+      - choice_id: PORCUPINE
+        label: "豪豬戰略（岸基飛彈、水雷）"
+      - choice_id: CONVENTIONAL
+        label: "傳統空海防禦"
+
+
+victory_conditions:
+  check_frequency: EACH_TURN
+  conditions:
+    - condition_id: PLA_MILITARY_WIN
+      side: PLA
+      grade: "軍事統一"
+      priority: 1
+      requires:
+        - metric: facilities.TAIPEI_GOVERNMENT.hp
+          operator: LTE
+          value: 0.10
+        - metric: state.taiwan_government_intact
+          operator: EQ
+          value: false
+      description: "台灣政府失去運作能力"
+
+    - condition_id: ROC_REPEL
+      side: ROC_US
+      grade: "成功阻退"
+      priority: 2
+      requires:
+        - metric: state.pla_beachhead
+          operator: EQ
+          value: false
+        - metric: state.turn
+          operator: GTE
+          value: 21
+      description: "21天後仍無PLA登陸灘頭"
+
+    - condition_id: ROC_ATTRITION
+      side: ROC_US
+      grade: "消耗勝利"
+      priority: 3
+      requires:
+        - metric: state.pla_naval_losses
+          operator: GTE
+          value: 0.40
+      description: "PLA海軍損失超過40%，後勤斷裂"
+
+
+intelligence:
+  enabled: true
+  uncertainty_mode: RANGE
+  parameters:
+    - param_path: units.PLA_CARRIER.strength
+      point_estimate: 0.72
+      confidence_range: [0.55, 0.85]
+      source: "CSIS報告 + 公開衛星圖"
+      last_updated: "2026-03-01"
+
+    - param_path: units.ROC_AIR_FORCE.strength
+      point_estimate: 0.78
+      confidence_range: [0.65, 0.88]
+      source: "台灣國防部年報"
+      last_updated: "2026-01-15"
+
+    - param_path: sides.PLA.leadership_profile.risk_tolerance
+      point_estimate: 0.72
+      confidence_range: [0.55, 0.90]
+      source: "習近平近期演說分析"
+      last_updated: "2026-02-20"
+
+
+ui:
+  map_style: OCEAN
+  primary_color: "#0ea5e9"
+  side_a_color: "#dc2626"
+  side_b_color: "#2563eb"
+  key_metrics:
+    - metric_id: taiwan_integrity
+      label: "台灣防禦完整性"
+      path: state.taiwan_integrity
+      format: PERCENT
+      warning_threshold: 0.40
+    - metric_id: pla_beachhead
+      label: "PLA灘頭"
+      path: state.pla_beachhead
+      format: BOOL
+      warning_threshold: 1
+    - metric_id: us_intervention
+      label: "美軍介入"
+      path: state.us_intervened
+      format: BOOL
+      warning_threshold: 0

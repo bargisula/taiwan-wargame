@@ -1,0 +1,442 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_NATANZ_NUCLEAR",
+        "name": "納坦茲核設施",
+        "name_en": "Natanz Nuclear Facility",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "NUCLEAR",
+        "sub_category": "NUCLEAR_ENRICHMENT",
+        "territory_id": "IRAN",
+        "strategic_value": 98,
+        "hardness": 85,
+        "notes": "地下強化設施，主要鈾濃縮點",
+        "marker-color": "#ff4444",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [51.72, 33.72] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_FORDOW_NUCLEAR",
+        "name": "福爾多核設施",
+        "name_en": "Fordow Fuel Enrichment Plant",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "NUCLEAR",
+        "sub_category": "NUCLEAR_ENRICHMENT",
+        "territory_id": "IRAN",
+        "strategic_value": 95,
+        "hardness": 90,
+        "notes": "山岩內深埋設施，抗打擊能力最強",
+        "marker-color": "#ff4444",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [50.97, 34.88] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_ISFAHAN_NUCLEAR",
+        "name": "伊斯法罕核技術中心",
+        "name_en": "Isfahan Nuclear Technology Center",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "NUCLEAR",
+        "sub_category": "NUCLEAR_RESEARCH",
+        "territory_id": "IRAN",
+        "strategic_value": 88,
+        "hardness": 55,
+        "notes": "UF6 轉化設施",
+        "marker-color": "#ff4444",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [51.67, 32.67] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_BUSHEHR_NUCLEAR",
+        "name": "布什爾核電站",
+        "name_en": "Bushehr Nuclear Power Plant",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "NUCLEAR",
+        "sub_category": "NUCLEAR_POWER",
+        "territory_id": "IRAN",
+        "strategic_value": 80,
+        "hardness": 50,
+        "notes": "俄羅斯建造，波斯灣岸",
+        "marker-color": "#ff4444",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [50.92, 28.92] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_TEHRAN_CMD",
+        "name": "德黑蘭指揮中心",
+        "name_en": "Tehran Command & Control",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "COMMAND_CENTER",
+        "territory_id": "IRAN",
+        "strategic_value": 95,
+        "hardness": 60,
+        "notes": "IRGC 總部、最高領袖官邸",
+        "marker-color": "#dc2626",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [51.42, 35.70] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_BANDAR_ABBAS_NB",
+        "name": "班達爾阿巴斯海軍基地",
+        "name_en": "Bandar Abbas Naval Base",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "IRAN",
+        "strategic_value": 90,
+        "hardness": 45,
+        "notes": "霍爾木茲海峽控制點，IRGC 海軍主基地",
+        "marker-color": "#dc2626",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [56.27, 27.18] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_KHARK_ISLAND",
+        "name": "哈爾克島石油設施",
+        "name_en": "Khark Island Oil Terminal",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "INFRASTRUCTURE",
+        "sub_category": "OIL_TERMINAL",
+        "territory_id": "IRAN",
+        "strategic_value": 92,
+        "hardness": 30,
+        "notes": "伊朗主要石油出口終端，90% 出口量",
+        "marker-color": "#f97316",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [50.32, 29.26] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_TABRIZ_AFB",
+        "name": "大不里士空軍基地",
+        "name_en": "Tabriz Air Base",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "IRAN",
+        "strategic_value": 80,
+        "hardness": 45,
+        "notes": "F-14、Su-24，西北防空節點",
+        "marker-color": "#dc2626",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [46.23, 38.13] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_TEHRAN_AFB",
+        "name": "馬赫拉巴德空軍基地",
+        "name_en": "Mehrabad Air Base",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "IRAN",
+        "strategic_value": 85,
+        "hardness": 50,
+        "notes": "德黑蘭防空，F-14A 聯隊",
+        "marker-color": "#dc2626",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [51.31, 35.69] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_SHAHID_AFB",
+        "name": "沙希德·諾日空軍基地",
+        "name_en": "Shahid Nojeh Air Base",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "IRAN",
+        "strategic_value": 78,
+        "hardness": 40,
+        "notes": "Su-24 攻擊機主基地",
+        "marker-color": "#dc2626",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [48.65, 35.21] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_MISSILE_KHORRAMABAD",
+        "name": "霍拉馬巴德飛彈基地",
+        "name_en": "Khorramabad Missile Base",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "IRAN",
+        "strategic_value": 88,
+        "hardness": 65,
+        "notes": "Shahab-3、Ghadr 彈道飛彈",
+        "marker-color": "#dc2626",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [48.35, 33.49] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_MISSILE_PARCHIN",
+        "name": "帕爾欽軍事複合體",
+        "name_en": "Parchin Military Complex",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "MILITARY",
+        "sub_category": "MISSILE_BASE",
+        "territory_id": "IRAN",
+        "strategic_value": 90,
+        "hardness": 70,
+        "notes": "疑似核武相關，彈道飛彈開發",
+        "marker-color": "#dc2626",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [51.77, 35.52] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IR_HORMUZ_STRAIT",
+        "name": "霍爾木茲海峽",
+        "name_en": "Strait of Hormuz",
+        "country": "IR",
+        "side": "IRAN",
+        "category": "STRATEGIC",
+        "sub_category": "CHOKE_POINT",
+        "territory_id": "IRAN",
+        "strategic_value": 100,
+        "hardness": 0,
+        "notes": "全球 20% 石油通過，封鎖即觸發經濟危機",
+        "marker-color": "#f97316",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [56.50, 26.60] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_AL_UDEID_AB",
+        "name": "烏代德空軍基地",
+        "name_en": "Al Udeid Air Base",
+        "country": "QA",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "QATAR",
+        "strategic_value": 98,
+        "hardness": 55,
+        "notes": "CENTCOM 前進指揮所，B-52、F-15E、KC-135",
+        "marker-color": "#2563eb",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [51.31, 25.12] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_AL_DHAFRA_AB",
+        "name": "阿爾達夫拉空軍基地",
+        "name_en": "Al Dhafra Air Base",
+        "country": "AE",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "UAE",
+        "strategic_value": 92,
+        "hardness": 50,
+        "notes": "F-22、F-35、U-2，UAE 聯合作戰",
+        "marker-color": "#2563eb",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [54.55, 24.24] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_ALI_AL_SALEM_AB",
+        "name": "阿里薩勒姆空軍基地",
+        "name_en": "Ali Al Salem Air Base",
+        "country": "KW",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "KUWAIT",
+        "strategic_value": 82,
+        "hardness": 45,
+        "notes": "F-16C/D，科威特駐紮",
+        "marker-color": "#2563eb",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [47.52, 29.45] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_FIFTH_FLEET_BAHRAIN",
+        "name": "美軍第五艦隊司令部",
+        "name_en": "US 5th Fleet HQ / NSA Bahrain",
+        "country": "BH",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "BAHRAIN",
+        "strategic_value": 95,
+        "hardness": 40,
+        "notes": "NAVCENT 總部，波灣海軍指揮中心",
+        "marker-color": "#2563eb",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [50.60, 26.21] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_DIEGO_GARCIA",
+        "name": "迪亞哥加西亞基地",
+        "name_en": "Diego Garcia (BIOT)",
+        "country": "IO",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "DIEGO_GARCIA",
+        "strategic_value": 90,
+        "hardness": 60,
+        "notes": "B-2 轟炸機前進基地，印度洋戰略樞紐",
+        "marker-color": "#2563eb",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [72.43, -7.31] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "USS_GERALD_FORD_CVN78",
+        "name": "USS 傑拉德·福特號 (CVN-78)",
+        "name_en": "USS Gerald R. Ford (CVN-78) CSG",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "CARRIER_GROUP",
+        "territory_id": "PERSIAN_GULF",
+        "strategic_value": 97,
+        "hardness": 38,
+        "notes": "Ford 級核動力航母，F/A-18E/F × 44、EA-18G × 5、E-2D × 4。護航：CG-62 Chancellorsville、DDG × 3",
+        "marker-color": "#1d4ed8",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [53.00, 26.00] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "USS_ABRAHAM_LINCOLN_CVN72",
+        "name": "USS 亞伯拉罕·林肯號 (CVN-72)",
+        "name_en": "USS Abraham Lincoln (CVN-72) CSG",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "CARRIER_GROUP",
+        "territory_id": "ARABIAN_SEA",
+        "strategic_value": 95,
+        "hardness": 35,
+        "notes": "Nimitz 級核動力航母，F/A-18E/F × 44、F-35C × 10。護航：DDG × 2、SSN × 1，阿拉伯海外線",
+        "marker-color": "#1d4ed8",
+        "marker-size": "large"
+      },
+      "geometry": { "type": "Point", "coordinates": [61.00, 23.50] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "US_AEGIS_DESTROYER",
+        "name": "神盾驅逐艦群 (霍爾木茲)",
+        "name_en": "Aegis Destroyers - Hormuz",
+        "country": "US",
+        "side": "US",
+        "category": "MILITARY",
+        "sub_category": "NAVAL_BASE",
+        "territory_id": "ARABIAN_SEA",
+        "strategic_value": 80,
+        "hardness": 30,
+        "notes": "彈道飛彈防禦，海上攔截任務",
+        "marker-color": "#2563eb",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [57.50, 24.50] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "IL_NEVATIM_AB",
+        "name": "內瓦提姆空軍基地",
+        "name_en": "Nevatim Air Base (Israel)",
+        "country": "IL",
+        "side": "US_ALLIED",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "ISRAEL",
+        "strategic_value": 85,
+        "hardness": 60,
+        "notes": "F-35I，以色列主要打擊平台",
+        "marker-color": "#7c3aed",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [34.99, 31.21] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "SA_PRINCE_SULTAN_AB",
+        "name": "蘇爾坦親王空軍基地",
+        "name_en": "Prince Sultan Air Base",
+        "country": "SA",
+        "side": "US_ALLIED",
+        "category": "MILITARY",
+        "sub_category": "AIR_BASE",
+        "territory_id": "SAUDI_ARABIA",
+        "strategic_value": 75,
+        "hardness": 45,
+        "notes": "沙烏地阿拉伯，美軍備用基地",
+        "marker-color": "#16a34a",
+        "marker-size": "medium"
+      },
+      "geometry": { "type": "Point", "coordinates": [47.58, 24.06] }
+    }
+  ]
+}

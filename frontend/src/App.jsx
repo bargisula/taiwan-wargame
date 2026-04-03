@@ -7,6 +7,11 @@ import SimulationPage from './pages/Simulation';
 import MonteCarloPage from './pages/MonteCarlo';
 import AnalysisPage from './pages/Analysis';
 import MethodologyPage from './pages/Methodology';
+import IntelDatabasePage from './pages/IntelDatabase';
+import DesertStormPage from './pages/DesertStorm';
+import GroundCombatPage from './pages/GroundCombat';
+import MiddleEastPage from './pages/MiddleEast';
+import RLPage from './pages/RL';
 
 function NavItem({ to, children }) {
   return (
@@ -33,10 +38,15 @@ export default function App() {
               <NavItem to="/simulation">戰鬥模擬</NavItem>
               <NavItem to="/monte-carlo">蒙地卡羅</NavItem>
               <NavItem to="/analysis">進階分析</NavItem>
+              <NavItem to="/intel">情報庫</NavItem>
+              <NavItem to="/desert-storm">沙漠風暴</NavItem>
+              <NavItem to="/ground-combat">地面作戰</NavItem>
+              <NavItem to="/middle-east">中東戰場</NavItem>
+              <NavItem to="/rl">強化學習</NavItem>
               <NavItem to="/methodology">方法論</NavItem>
             </nav>
           </div>
-          <div className="text-xs text-[var(--color-text-muted)] font-mono">Phase 3 · v3.0</div>
+          <div className="text-xs text-[var(--color-text-muted)] font-mono">Phase 3.5 · v3.5</div>
         </div>
       </header>
       <main className="flex-1">
@@ -48,6 +58,11 @@ export default function App() {
           <Route path="/simulation" element={<SimulationPage />} />
           <Route path="/monte-carlo" element={<MonteCarloPage />} />
           <Route path="/analysis" element={<AnalysisPage />} />
+          <Route path="/intel" element={<IntelDatabasePage />} />
+          <Route path="/desert-storm" element={<DesertStormPage />} />
+          <Route path="/ground-combat" element={<GroundCombatPage />} />
+          <Route path="/middle-east" element={<MiddleEastPage />} />
+          <Route path="/rl" element={<RLPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />
         </Routes>
       </main>

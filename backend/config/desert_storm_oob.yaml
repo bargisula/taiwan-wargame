@@ -1,0 +1,224 @@
+# Desert Storm OOB — Operation Desert Storm 1991
+# Coalition vs Iraq
+
+coalition:
+  - name: "美軍第7軍（VII Corps）裝甲部隊"
+    unit_id: "US_VII_CORPS"
+    unit_type: ARMOR
+    echelon: CORPS
+    region: SAUDI_NORTH
+    strength: 0.95
+    firepower: 0.90
+    defense: 0.85
+    notes: "M1A1 戰車2,000輛、Bradley裝甲車2,200輛，主攻左勾拳"
+
+  - name: "美軍第18空降軍（XVIII Airborne Corps）"
+    unit_id: "US_XVIII_CORPS"
+    unit_type: AIRBORNE
+    echelon: CORPS
+    region: SAUDI_WEST
+    strength: 0.90
+    firepower: 0.75
+    defense: 0.70
+    notes: "第82空降師、第101空中突擊師，西線最外翼"
+
+  - name: "美軍海軍陸戰隊（1st & 2nd MarDiv）"
+    unit_id: "US_MARINES"
+    unit_type: INFANTRY
+    echelon: DIVISION
+    region: SAUDI_NORTHEAST
+    strength: 0.88
+    firepower: 0.80
+    defense: 0.78
+    notes: "科威特正面佯攻主力，配合海岸佯攻"
+
+  - name: "英軍第1裝甲師"
+    unit_id: "UK_1ST_ARMOR"
+    unit_type: ARMOR
+    echelon: DIVISION
+    region: SAUDI_NORTHEAST
+    strength: 0.88
+    firepower: 0.82
+    defense: 0.80
+    notes: "Challenger戰車200輛、Warrior裝甲車300輛"
+
+  - name: "法軍第6輕裝甲師（Daguet師）"
+    unit_id: "FR_6TH_ARMOR"
+    unit_type: ARMOR
+    echelon: DIVISION
+    region: SAUDI_FAR_WEST
+    strength: 0.82
+    firepower: 0.70
+    defense: 0.68
+    notes: "AMX-30、最西翼掩護第7軍側翼"
+
+  - name: "埃及第2軍"
+    unit_id: "EG_2ND_CORPS"
+    unit_type: INFANTRY
+    echelon: CORPS
+    region: SAUDI_NORTH
+    strength: 0.75
+    firepower: 0.65
+    defense: 0.65
+    notes: "步兵裝甲，中路推進"
+
+  - name: "沙烏地阿拉伯聯合部隊"
+    unit_id: "SA_JFC"
+    unit_type: INFANTRY
+    echelon: DIVISION
+    region: SAUDI_NORTHEAST
+    strength: 0.72
+    firepower: 0.65
+    defense: 0.60
+    notes: "F-15戰機60架、地面部隊，東線"
+
+  - name: "科威特流亡部隊"
+    unit_id: "KW_EXILE"
+    unit_type: INFANTRY
+    echelon: BRIGADE
+    region: SAUDI_NORTH
+    strength: 0.55
+    firepower: 0.50
+    defense: 0.45
+    notes: "輕裝，象徵性解放科威特城"
+
+  - name: "美海軍波斯灣艦隊（戰斧發射平台）"
+    unit_id: "US_GULF_FLEET"
+    unit_type: NAVAL
+    echelon: FLEET
+    region: PERSIAN_GULF
+    strength: 0.92
+    firepower: 0.88
+    defense: 0.85
+    notes: "戰斧巡航導彈主要來源，首波打擊"
+
+  - name: "美空軍（沙烏地基地）F-15/F-16/A-10"
+    unit_id: "US_USAF_SAUDI"
+    unit_type: AIR
+    echelon: WING
+    region: SAUDI_DHAHRAN
+    strength: 0.95
+    firepower: 0.92
+    defense: 0.80
+    max_sorties:
+      precision: 1500
+      cas: 1000
+    notes: "F-15C制空、F-16多用途、A-10反裝甲"
+
+  - name: "F-117 隱形打擊中隊"
+    unit_id: "US_F117"
+    unit_type: AIR
+    echelon: SQUADRON
+    region: SAUDI_DHAHRAN
+    strength: 0.90
+    firepower: 0.95
+    defense: 0.95
+    max_sorties:
+      precision: 120
+    notes: "首波穿透伊拉克防空，打指揮中心與雷達"
+
+  - name: "B-52 轟炸機（迪哥加西亞島）"
+    unit_id: "US_B52"
+    unit_type: AIR
+    echelon: WING
+    region: DIEGO_GARCIA
+    strength: 0.88
+    firepower: 0.85
+    defense: 0.60
+    max_sorties:
+      carpet: 70
+    notes: "地毯轟炸共和衛隊集結區"
+
+  - name: "美海軍航母艦載機"
+    unit_id: "US_CARRIER_AIR"
+    unit_type: AIR
+    echelon: WING
+    region: PERSIAN_GULF
+    strength: 0.90
+    firepower: 0.85
+    defense: 0.82
+    notes: "紅海＋波斯灣兩組航母，南北夾擊"
+
+  - name: "英法 Tornado/Mirage 戰機"
+    unit_id: "ALLIED_AIR"
+    unit_type: AIR
+    echelon: SQUADRON
+    region: SAUDI_DHAHRAN
+    strength: 0.82
+    firepower: 0.78
+    defense: 0.72
+    notes: "Tornado 60架 + Mirage 2000 40架"
+
+iraq:
+  - name: "共和國衛隊（北科威特）"
+    unit_id: "IQ_RGFC_NORTH"
+    unit_type: ARMOR
+    echelon: CORPS
+    region: KUWAIT_NORTH
+    strength: 0.85
+    firepower: 0.80
+    defense: 0.82
+    notes: "T-72精銳裝甲，薩達姆最後王牌"
+
+  - name: "科威特占領軍（科威特城）"
+    unit_id: "IQ_KUWAIT_OCC"
+    unit_type: INFANTRY
+    echelon: CORPS
+    region: KUWAIT_CITY
+    strength: 0.65
+    firepower: 0.55
+    defense: 0.50
+    notes: "正規步兵，士氣低落，已被空襲削弱"
+
+  - name: "巴士拉防衛部隊"
+    unit_id: "IQ_BASRA_DEF"
+    unit_type: INFANTRY
+    echelon: DIVISION
+    region: BASRA
+    strength: 0.70
+    firepower: 0.60
+    defense: 0.65
+    notes: "防守巴士拉後勤節點"
+
+  - name: "伊拉克防空系統（SA-2/SA-3/SA-6）"
+    unit_id: "IQ_AD_NETWORK"
+    unit_type: AIR_DEFENSE
+    echelon: ARMY
+    region: IRAQ_CENTRAL
+    strength: 0.72
+    firepower: 0.50
+    defense: 0.60
+    intercept_rate: 0.05
+    notes: "SA-2/3/6，大量雷達站，首週即被癱瘓"
+
+  - name: "Scud飛彈部隊（西部沙漠）"
+    unit_id: "IQ_SCUD_WEST"
+    unit_type: MISSILE
+    echelon: BRIGADE
+    region: IRAQ_WEST
+    strength: 0.80
+    firepower: 0.70
+    defense: 0.30
+    max_salvos:
+      scud: 90
+    notes: "Al-Hussein改良型Scud，射程650km，威脅以色列和沙烏地"
+
+  - name: "科威特海岸防衛部隊"
+    unit_id: "IQ_COASTAL"
+    unit_type: INFANTRY
+    echelon: DIVISION
+    region: KUWAIT_COAST
+    strength: 0.60
+    firepower: 0.50
+    defense: 0.55
+    notes: "5-6個師牽制於海岸，應對聯軍佯攻"
+
+  - name: "伊拉克空軍"
+    unit_id: "IQ_AIR_FORCE"
+    unit_type: AIR
+    echelon: WING
+    region: IRAQ_CENTRAL
+    strength: 0.40
+    firepower: 0.45
+    defense: 0.30
+    notes: "大部分逃往伊朗，剩餘戰力極低"

@@ -1,0 +1,284 @@
+# ============================================================
+# 公版引擎 Schema v1.0
+# Universal Wargame Engine Configuration Schema
+#
+# 設計原則：
+#   1. 每個戰場 (theater) 是一份 theater config yaml
+#   2. CoreEngine 讀取 config，不需要修改引擎程式碼
+#   3. 特殊機制 (special_mechanics) 是可插拔的插件
+#   4. 雙邊決策點 (decision_points) 讓兩方都能有玩家介入
+#   5. 現實預測模式：參數可以帶信心區間 (confidence_range)
+# ============================================================
+
+# ── 1. 戰場基本資訊 ─────────────────────────────────────────
+theater:
+  id: string                    # 唯一識別碼，例如 "DESERT_STORM_1991"
+  name: string                  # 顯示名稱
+  type: enum                    # HISTORICAL | CURRENT | FORECAST
+                                #   HISTORICAL = 復盤，有標準答案可校準
+                                #   CURRENT    = 現實進行中衝突（美伊、台海）
+                                #   FORECAST   = 未來預測（台海2027）
+  description: string
+  classification: string        # 標記資料來源可信度（PUBLIC / ESTIMATED / CLASSIFIED_OPEN_SOURCE）
+
+
+# ── 2. 時間結構 ─────────────────────────────────────────────
+time:
+  turns_per_day: int            # 台海=3，沙漠風暴空戰=0.5（每回合2天），地面=3
+  max_days: int                 # 最大模擬天數
+  phases:                       # 多階段戰役（空戰→地面等）
+    - phase_id: string
+      name: string
+      start_day: int
+      end_day: int              # null = 直到勝利條件達成
+      turns_per_day: int        # 可覆蓋全局設定
+      description: string
+
+  # 例：沙漠風暴
+  # phases:
+  #   - phase_id: AIR
+  #     name: 空戰階段
+  #     start_day: 1
+  #     end_day: 38
+  #     turns_per_day: 0.5
+  #   - phase_id: GROUND
+  #     name: 地面戰階段
+  #     start_day: 39
+  #     end_day: null
+  #     turns_per_day: 3
+
+
+# ── 3. 雙方定義 ─────────────────────────────────────────────
+sides:
+  side_a:
+    id: string                  # 例："COALITION"
+    name: string                # 例："多國聯軍"
+    role: enum                  # ATTACKER | DEFENDER | BOTH
+    controllable: bool          # 是否可由玩家控制
+    color: string               # UI 顏色
+    morale_base: float          # 0.0–1.0
+    political_will: float       # 0.0–1.0，影響停火壓力耐受度
+    leadership_profile:
+      style: enum               # AGGRESSIVE | CAUTIOUS | BALANCED | POLITICAL
+      competence: float         # 0.0–1.0
+      risk_tolerance: float     # 0.0–1.0
+      notes: string             # 例："史瓦茲柯夫：追求決定性打擊但受政治約束"
+
+  side_b:
+    # 同上結構
+    id: string
+    name: string
+    role: enum
+    controllable: bool
+    color: string
+    morale_base: float
+    political_will: float
+    leadership_profile:
+      style: enum
+      competence: float
+      risk_tolerance: float
+      notes: string
+
+
+# ── 4. 兵力序列 (OOB) ───────────────────────────────────────
+# 每個單位的通用格式
+unit_schema:
+  unit_id: string               # 唯一識別碼
+  name: string
+  side: string                  # 對應 sides 中的 id
+  unit_type: enum               # ARMOR | AIR | NAVAL | INFANTRY | AIRBORNE
+                                # MISSILE | AIR_DEFENSE | SOF | DRONE | SUPPLY
+  echelon: enum                 # SQUAD | PLATOON | COMPANY | BATTALION
+                                # REGIMENT | BRIGADE | DIVISION | CORPS | ARMY | FLEET | WING
+  region: string                # 對應 geography 中的 region_id
+  strength: float               # 0.0–1.0，當前戰鬥力
+  strength_confidence: float    # 0.0–1.0，參數信心度（預測模式用）
+  firepower: float              # 0.0–1.0
+  defense: float                # 0.0–1.0
+  morale: float                 # 0.0–1.0，可獨立追蹤
+  supply: float                 # 0.0–1.0，補給狀況
+  capabilities:                 # 特殊能力列表
+    - string                    # 例：STEALTH | PRECISION | AMPHIBIOUS | NUCLEAR
+  notes: string
+
+
+# ── 5. 目標設施 ─────────────────────────────────────────────
+facility_schema:
+  facility_id: string
+  name: string
+  side: string                  # 所屬方（誰擁有/防守）
+  facility_type: enum           # COMMAND | AIR_BASE | NAVAL_BASE | MISSILE_SITE
+                                # NUCLEAR | LOGISTICS | BRIDGE | OCCUPATION_FORCE
+                                # CHOKE_POINT | INDUSTRIAL | POLITICAL
+  region: string
+  hp: float                     # 0.0–1.0
+  hardness: float               # 0.0–1.0，越硬越難打
+  priority: enum                # T1 | T2 | T3（打擊優先級）
+  strategic_value: float        # 0.0–1.0，影響勝利條件計算
+  repair_rate: float            # 每回合自動修復量（0 = 不修復）
+  notes: string
+
+
+# ── 6. 地理與地形 ────────────────────────────────────────────
+geography:
+  map_bounds: [float, float, float, float]  # [minLng, minLat, maxLng, maxLat]
+  terrain_type: enum            # DESERT | OCEAN | MOUNTAIN | JUNGLE | URBAN | MIXED
+  regions:
+    - region_id: string
+      name: string
+      terrain: enum             # 覆蓋全局設定
+      adjacency: [string]       # 相鄰地區列表（地面移動路線）
+      weather_modifier: float   # 天氣對作戰的影響係數
+
+  chokepoints:                  # 戰略咽喉點（荷姆茲、台灣海峽等）
+    - id: string
+      name: string
+      region: string
+      control_threshold: float  # 達到此值視為控制
+      effects:                  # 控制後的效果
+        - target: string        # 影響哪個數值
+          modifier: float
+
+
+# ── 7. 天氣系統 ─────────────────────────────────────────────
+weather:
+  enabled: bool
+  base_condition: enum          # CLEAR | CLOUDY | RAIN | SANDSTORM | TYPHOON
+  change_probability: float     # 每回合天氣變化機率
+  conditions:
+    - condition: string
+      air_modifier: float       # 對空軍出擊的影響
+      ground_modifier: float    # 對地面作戰的影響
+      visibility: float         # 0.0–1.0
+
+
+# ── 8. 回合執行流程（Phase Hooks）────────────────────────────
+# 定義每回合依序執行的邏輯模組
+# 每個 hook 對應 CoreEngine 的一個方法
+turn_phases:
+  - hook: string                # CoreEngine 方法名
+    enabled: bool
+    params: {}                  # 傳入的參數（覆蓋預設值）
+
+# 通用 hooks 清單（引擎內建）：
+# environmental    → 天氣、地形效果計算
+# international    → 第三方介入判斷
+# events           → 隨機事件觸發
+# strikes          → 遠程打擊（空襲/飛彈/無人機）
+# air_combat       → 制空作戰
+# naval_combat     → 海上作戰
+# ground_combat    → 地面作戰
+# logistics        → 補給/消耗
+# morale           → 士氣計算
+# political        → 政治壓力（特殊機制）
+# victory_check    → 勝負判定
+
+
+# ── 9. 特殊機制（可插拔插件）────────────────────────────────
+# 每個戰場獨有的邏輯，以 plugin 方式掛載
+special_mechanics:
+  - mechanic_id: string         # 唯一識別碼
+    name: string
+    trigger: string             # 觸發條件描述
+    hook: string                # 在哪個 turn_phase 執行
+    params: {}                  # 機制參數
+
+# 內建特殊機制範例：
+#
+# SCUD_PRESSURE（沙漠風暴）：
+#   Scud命中以色列累積政治壓力，達閾值觸發以色列參戰
+#   params: { hit_probability: 0.30, pressure_per_hit: 25, threshold: 100 }
+#
+# HORMUZ_CONTROL（美伊）：
+#   伊朗控制荷姆茲海峽，每回合增加封鎖率
+#   params: { increment_range: [0.03, 0.07], max_blockade: 1.0 }
+#
+# TYPHOON_PATH（台海）：
+#   颱風路徑影響兩棲登陸視窗
+#   params: { season: [7, 10], intensity_range: [0.3, 1.0] }
+#
+# COALITION_COHESION（多國聯軍）：
+#   阿拉伯成員國在以色列參戰後退出
+#   params: { trigger: ISRAEL_INTERVENES, affected_units: [...], strength_penalty: 0.20 }
+#
+# NUCLEAR_THRESHOLD（台海/美伊）：
+#   核武使用門檻，達成條件後觸發戰略升級
+#   params: { trigger_conditions: [...], escalation_probability: 0.15 }
+
+
+# ── 10. 決策點（雙邊）────────────────────────────────────────
+# 讓玩家在特定回合介入決策
+decision_points:
+  - dp_id: string
+    name: string
+    side: string                # SIDE_A | SIDE_B | BOTH
+    trigger_turn: int           # 在第幾回合觸發
+    trigger_condition: string   # 或根據條件觸發（例："scud_pressure >= 75"）
+    choices:
+      - choice_id: string
+        label: string
+        description: string
+        effects:                # 選擇後的效果
+          - target: string      # 影響的參數路徑
+            value: float
+            type: enum          # SET | ADD | MULTIPLY
+
+# 例：沙漠風暴伊拉克視角決策點
+# - dp_id: IQ_RGFC_DEPLOYMENT
+#   name: 共和國衛隊部署策略
+#   side: SIDE_B
+#   trigger_turn: 0            （開局前）
+#   choices:
+#     - choice_id: FORWARD
+#       label: 前沿部署科威特北部
+#       effects: [{ target: units.IQ_RGFC_NORTH.region, value: KUWAIT_NORTH }]
+#     - choice_id: DEEP
+#       label: 縱深部署伊拉克南部
+#       effects: [{ target: units.IQ_RGFC_NORTH.region, value: BASRA }]
+
+
+# ── 11. 勝利條件 ─────────────────────────────────────────────
+victory_conditions:
+  check_frequency: enum         # EACH_TURN | END_OF_PHASE | END_ONLY
+  conditions:
+    - condition_id: string
+      side: string              # 哪一方的勝利條件
+      grade: string             # 顯示名稱（完全勝利、標準勝利等）
+      priority: int             # 數字小的優先判斷
+      requires:                 # 所有條件都必須成立
+        - metric: string        # 評估指標路徑
+          operator: enum        # GTE | LTE | EQ | GT | LT
+          value: float
+      description: string
+
+
+# ── 12. 情報不確定性（現實預測模式）───────────────────────────
+# 當 theater.type = CURRENT 或 FORECAST 時啟用
+intelligence:
+  enabled: bool
+  uncertainty_mode: enum        # FIXED（歷史復盤）| RANGE（現實預測）
+  parameters:                   # 可以帶誤差範圍的參數
+    - param_path: string        # 例："units.IQ_RGFC_NORTH.strength"
+      point_estimate: float     # 最佳估計值
+      confidence_range: [float, float]  # [最低, 最高]
+      source: string            # 資料來源（新聞/衛星/官方聲明）
+      last_updated: string      # ISO date
+
+# 蒙地卡羅在預測模式下的行為：
+# 每次模擬從 confidence_range 內採樣參數，
+# 反映情報不確定性對結果分布的影響
+
+
+# ── 13. UI 提示 ──────────────────────────────────────────────
+# 給前端地圖和面板使用
+ui:
+  map_style: enum               # DESERT | OCEAN | JUNGLE | URBAN
+  primary_color: string         # 主色調
+  side_a_color: string
+  side_b_color: string
+  key_metrics:                  # 側欄顯示的關鍵指標
+    - metric_id: string
+      label: string
+      path: string              # 數值來源路徑
+      format: enum              # PERCENT | INT | FLOAT | BOOL
+      warning_threshold: float  # 超過時顯示警示

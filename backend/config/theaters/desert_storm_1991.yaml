@@ -1,0 +1,562 @@
+# ============================================================
+# Theater Config: Operation Desert Storm 1991
+# 對照 core_engine_schema.yaml 驗證 Schema 完整性
+# theater.type = HISTORICAL（用於校準引擎）
+# ============================================================
+
+theater:
+  id: DESERT_STORM_1991
+  name: "沙漠風暴 1991"
+  type: HISTORICAL
+  description: "多國聯軍解放科威特，1991年1月17日–2月28日"
+  classification: PUBLIC
+
+
+time:
+  turns_per_day: 3              # 地面戰用，空戰階段每回合=2天
+  max_days: 42                  # 38天空戰 + 4天地面戰
+  phases:
+    - phase_id: AIR
+      name: 空戰階段
+      start_day: 1
+      end_day: 38
+      turns_per_day: 0.5        # 每2天1回合
+      description: "系統性摧毀伊拉克防空、指揮、後勤"
+    - phase_id: GROUND
+      name: 地面戰階段
+      start_day: 39
+      end_day: null
+      turns_per_day: 3
+      description: "左勾拳迂迴，100小時地面突擊"
+
+
+sides:
+  side_a:
+    id: COALITION
+    name: "多國聯軍"
+    role: ATTACKER
+    controllable: true
+    color: "#1d4ed8"
+    morale_base: 0.92
+    political_will: 0.75        # 受到以色列參戰、傷亡數字約束
+    leadership_profile:
+      style: AGGRESSIVE
+      competence: 0.88
+      risk_tolerance: 0.65
+      notes: "史瓦茲柯夫追求決定性打擊，但受Bush政治約束；Powell主義：壓倒性武力"
+
+  side_b:
+    id: IRAQ
+    name: "伊拉克"
+    role: DEFENDER
+    controllable: true          # 支援伊拉克視角
+    color: "#b91c1c"
+    morale_base: 0.60
+    political_will: 0.85        # 薩達姆不在乎傷亡
+    leadership_profile:
+      style: POLITICAL           # 軍事決策受政治邏輯主導
+      competence: 0.45
+      risk_tolerance: 0.80
+      notes: "薩達姆押注聯軍傷亡閾值和以色列介入；共和國衛隊是政權支柱，非純軍事資產"
+
+
+# OOB 引用外部 yaml
+oob_file: "desert_storm_oob.yaml"
+
+
+geography:
+  map_bounds: [37.0, 21.0, 52.0, 38.0]
+  terrain_type: DESERT
+  regions:
+    - region_id: SAUDI_FAR_WEST
+      name: "沙烏地西北"
+      terrain: DESERT
+      adjacency: [IRAQ_WEST, SAUDI_WEST]
+      weather_modifier: 0.85    # 沙塵影響能見度
+
+    - region_id: SAUDI_WEST
+      name: "沙烏地西部"
+      terrain: DESERT
+      adjacency: [SAUDI_FAR_WEST, SAUDI_NORTH, IRAQ_WEST]
+      weather_modifier: 0.85
+
+    - region_id: SAUDI_NORTH
+      name: "沙烏地北部"
+      terrain: DESERT
+      adjacency: [SAUDI_WEST, SAUDI_NORTHEAST, KUWAIT_NORTH, KUWAIT_CITY]
+      weather_modifier: 0.90
+
+    - region_id: SAUDI_NORTHEAST
+      name: "沙烏地東北（達蘭）"
+      terrain: DESERT
+      adjacency: [SAUDI_NORTH, KUWAIT_CITY, KUWAIT_COAST, PERSIAN_GULF]
+      weather_modifier: 0.92
+
+    - region_id: KUWAIT_NORTH
+      name: "科威特北部"
+      terrain: DESERT
+      adjacency: [SAUDI_NORTH, KUWAIT_CITY, BASRA]
+      weather_modifier: 0.88
+
+    - region_id: KUWAIT_CITY
+      name: "科威特城"
+      terrain: URBAN
+      adjacency: [SAUDI_NORTH, SAUDI_NORTHEAST, KUWAIT_NORTH, KUWAIT_COAST]
+      weather_modifier: 0.95
+
+    - region_id: KUWAIT_COAST
+      name: "科威特海岸"
+      terrain: OCEAN
+      adjacency: [KUWAIT_CITY, SAUDI_NORTHEAST, PERSIAN_GULF]
+      weather_modifier: 0.90
+
+    - region_id: BASRA
+      name: "巴士拉"
+      terrain: URBAN
+      adjacency: [KUWAIT_NORTH, IRAQ_CENTRAL, PERSIAN_GULF]
+      weather_modifier: 0.88
+
+    - region_id: IRAQ_WEST
+      name: "伊拉克西部沙漠"
+      terrain: DESERT
+      adjacency: [SAUDI_FAR_WEST, SAUDI_WEST, IRAQ_CENTRAL]
+      weather_modifier: 0.80    # Scud最佳躲藏地形
+
+    - region_id: IRAQ_CENTRAL
+      name: "伊拉克中部"
+      terrain: DESERT
+      adjacency: [IRAQ_WEST, BAGHDAD, BASRA]
+      weather_modifier: 0.85
+
+    - region_id: BAGHDAD
+      name: "巴格達"
+      terrain: URBAN
+      adjacency: [IRAQ_CENTRAL]
+      weather_modifier: 0.92
+
+    - region_id: PERSIAN_GULF
+      name: "波斯灣"
+      terrain: OCEAN
+      adjacency: [SAUDI_NORTHEAST, KUWAIT_COAST, BASRA]
+      weather_modifier: 0.95
+
+    - region_id: SAUDI_DHAHRAN
+      name: "達蘭空軍基地"
+      terrain: DESERT
+      adjacency: [SAUDI_NORTHEAST]
+      weather_modifier: 0.95
+
+    - region_id: DIEGO_GARCIA
+      name: "迪哥加西亞（B-52基地）"
+      terrain: OCEAN
+      adjacency: []
+      weather_modifier: 1.0
+
+
+weather:
+  enabled: true
+  base_condition: CLEAR
+  change_probability: 0.15
+  conditions:
+    - condition: CLEAR
+      air_modifier: 1.00
+      ground_modifier: 1.00
+      visibility: 1.0
+    - condition: SANDSTORM
+      air_modifier: 0.40        # 沙塵暴嚴重影響空軍
+      ground_modifier: 0.70
+      visibility: 0.30
+    - condition: CLOUDY
+      air_modifier: 0.85
+      ground_modifier: 0.95
+      visibility: 0.75
+
+
+turn_phases:
+  - hook: environmental
+    enabled: true
+    params:
+      apply_sandstorm: true
+
+  - hook: events
+    enabled: true
+    params: {}
+
+  - hook: strikes
+    enabled: true
+    params:
+      attacker_side: COALITION
+      defender_side: IRAQ
+      use_stealth_bonus: true   # F-117 對防空網的穿透加成
+
+  - hook: air_combat
+    enabled: false              # 伊拉克空軍逃往伊朗，制空作戰省略
+    params: {}
+
+  - hook: naval_combat
+    enabled: false              # 無重大海戰
+    params: {}
+
+  - hook: ground_combat
+    enabled: true
+    params:
+      only_in_phase: GROUND     # 僅地面戰階段執行
+      movement_model: FLANKING  # 左勾拳模型
+
+  - hook: logistics
+    enabled: true
+    params:
+      supply_lines:
+        COALITION: [SAUDI_DHAHRAN, PERSIAN_GULF]
+        IRAQ: [BAGHDAD, BASRA]
+
+  - hook: morale
+    enabled: true
+    params:
+      iraq_morale_decay: 0.02   # 伊拉克每回合士氣自然衰減
+
+  - hook: political
+    enabled: true
+    params:
+      mechanics: [SCUD_PRESSURE, COALITION_COHESION]
+
+  - hook: victory_check
+    enabled: true
+    params: {}
+
+
+special_mechanics:
+  - mechanic_id: SCUD_PRESSURE
+    name: "Scud飛彈以色列政治壓力"
+    trigger: "每空戰回合，若Scud陣地HP > 0.1"
+    hook: political
+    params:
+      launch_probability: 0.65
+      hit_israel_probability: 0.30
+      pressure_per_hit: 25
+      pressure_threshold: 100
+      on_threshold:
+        israel_intervened: true
+        arab_coalition_intact: false
+        affected_units: [EG_2ND_CORPS, SA_JFC]
+        strength_penalty: 0.20
+
+  - mechanic_id: COALITION_COHESION
+    name: "阿拉伯聯盟凝聚力"
+    trigger: "israel_intervened = true"
+    hook: political
+    params:
+      cohesion_loss_per_turn: 0.05
+      min_cohesion: 0.0
+      defection_threshold: 0.30  # 凝聚力低於此值時Arab成員退出
+
+  - mechanic_id: COASTAL_FEINT
+    name: "科威特海岸佯攻"
+    trigger: "玩家開局選擇啟用"
+    hook: events
+    params:
+      enabled_by_default: true
+      pinned_units: [IQ_COASTAL]
+      kuwait_defense_reduction: 0.15
+
+  - mechanic_id: CEASEFIRE_PRESSURE
+    name: "國際停火壓力"
+    trigger: "地面戰 ground_turn == 11"
+    hook: political
+    params:
+      pressure_source: "UN + Arab League"
+      decision_point: DP_CEASEFIRE
+
+
+decision_points:
+  # ── 聯軍決策點 ──────────────────────────────────────────────
+  - dp_id: DP_SCUD_PRIORITY
+    name: "空戰打擊優先順序"
+    side: COALITION
+    trigger_turn: 0
+    trigger_condition: null
+    description: "開局前決定空戰首週重心"
+    choices:
+      - choice_id: BALANCED
+        label: "均衡打擊（歷史選擇）"
+        description: "防空→指揮→Scud→後勤，標準分層打擊"
+        effects: []
+      - choice_id: SCUD_FIRST
+        label: "Scud優先"
+        description: "首波全力摧毀Scud陣地，保護以色列"
+        effects:
+          - target: state.scud_pressure_rate
+            value: 0.5
+            type: MULTIPLY
+      - choice_id: IGNORE_SCUD
+        label: "忽略Scud，集中打共和衛隊"
+        description: "加速削弱地面部隊，但以色列壓力升高"
+        effects:
+          - target: mechanics.SCUD_PRESSURE.hit_israel_probability
+            value: 0.45
+            type: SET
+
+  - dp_id: DP_FLANKING_SPEED
+    name: "左勾拳推進速度"
+    side: COALITION
+    trigger_turn: 21             # 地面戰開始
+    trigger_condition: "phase == GROUND AND ground_turn == 1"
+    description: "加速推進vs穩固後勤，影響包圍圈完整性"
+    choices:
+      - choice_id: STEADY
+        label: "穩健推進（歷史）"
+        description: "100km/天，後勤風險低"
+        effects:
+          - target: ground_combat.speed_modifier
+            value: 1.0
+            type: SET
+      - choice_id: FAST
+        label: "加速突擊（史瓦茲柯夫理想）"
+        description: "130km/天，有20%後勤延伸風險"
+        effects:
+          - target: ground_combat.speed_modifier
+            value: 1.3
+            type: SET
+          - target: ground_combat.logistics_risk
+            value: 0.20
+            type: SET
+
+  - dp_id: DP_CEASEFIRE
+    name: "停火協議決定"
+    side: COALITION
+    trigger_turn: 31             # 100小時地面戰第11回合
+    trigger_condition: "ground_turn == 11"
+    description: "Bush收到停火壓力。接受=RGFC部分逃脫；拒絕=繼續追擊"
+    choices:
+      - choice_id: ACCEPT
+        label: "接受停火（歷史選擇）"
+        description: "維持政治目標，但RGFC逃脫率高，1994年留下隱患"
+        effects:
+          - target: state.ceasefire_accepted
+            value: true
+            type: SET
+          - target: state.rgfc_escape_multiplier
+            value: 0.80
+            type: SET
+      - choice_id: REJECT
+        label: "拒絕停火，繼續追擊"
+        description: "嘗試完整合圍，但政治代價高"
+        effects:
+          - target: state.ceasefire_accepted
+            value: false
+            type: SET
+          - target: state.rgfc_escape_multiplier
+            value: 0.25
+            type: SET
+
+  # ── 伊拉克決策點 ─────────────────────────────────────────────
+  - dp_id: IQ_RGFC_DEPLOYMENT
+    name: "共和國衛隊部署策略"
+    side: IRAQ
+    trigger_turn: 0
+    trigger_condition: null
+    description: "開局前決定精銳部隊位置"
+    choices:
+      - choice_id: FORWARD
+        label: "前沿部署科威特北部（歷史）"
+        description: "承受更多空襲，但可快速反擊"
+        effects:
+          - target: units.IQ_RGFC_NORTH.region
+            value: KUWAIT_NORTH
+            type: SET
+      - choice_id: DEEP
+        label: "縱深部署巴士拉"
+        description: "減少空襲損傷，地面戰時更難被合圍"
+        effects:
+          - target: units.IQ_RGFC_NORTH.region
+            value: BASRA
+            type: SET
+          - target: units.IQ_RGFC_NORTH.strength
+            value: 0.05
+            type: ADD              # 減少空戰損耗
+
+  - dp_id: IQ_SCUD_STRATEGY
+    name: "Scud飛彈使用策略"
+    side: IRAQ
+    trigger_turn: 0
+    trigger_condition: null
+    description: "押注Scud引爆以色列vs保留作為談判籌碼"
+    choices:
+      - choice_id: FULL_LAUNCH
+        label: "全力發射打以色列（薩達姆選擇）"
+        description: "最大化政治壓力，但陣地暴露快"
+        effects:
+          - target: mechanics.SCUD_PRESSURE.launch_probability
+            value: 0.90
+            type: SET
+          - target: mechanics.SCUD_PRESSURE.hit_israel_probability
+            value: 0.40
+            type: SET
+      - choice_id: CONSERVE
+        label: "保留Scud作為停火談判籌碼"
+        description: "減少以色列壓力，但失去政治牌"
+        effects:
+          - target: mechanics.SCUD_PRESSURE.launch_probability
+            value: 0.25
+            type: SET
+      - choice_id: DECOY
+        label: "大量使用假發射陣地"
+        description: "消耗聯軍搜索資源，保存真實Scud"
+        effects:
+          - target: facilities.IQ_SCUD_WEST.hardness
+            value: 0.20
+            type: ADD
+
+  - dp_id: IQ_KUWAIT_WITHDRAWAL
+    name: "主動撤離科威特？"
+    side: IRAQ
+    trigger_turn: 0
+    trigger_condition: null
+    description: "歷史反事實：若在開戰前撤軍，戰爭是否能避免？"
+    choices:
+      - choice_id: HOLD
+        label: "死守科威特（歷史）"
+        description: "拒絕聯合國決議，觸發戰爭"
+        effects: []
+      - choice_id: PARTIAL_WITHDRAW
+        label: "部分撤軍換取談判"
+        description: "特殊情景：歷史反事實推演"
+        effects:
+          - target: facilities.IQ_KUWAIT_OCC.hp
+            value: 0.50
+            type: SET
+          - target: sides.COALITION.political_will
+            value: -0.30
+            type: ADD              # 聯軍政治意志下降，難以為戰
+
+
+victory_conditions:
+  check_frequency: EACH_TURN
+  conditions:
+    # ── 伊拉克勝利 ──────────────────────────────────────────────
+    - condition_id: IRAQ_POLITICAL_WIN
+      side: IRAQ
+      grade: "伊拉克政治勝利"
+      priority: 1
+      requires:
+        - metric: state.israel_intervened
+          operator: EQ
+          value: true
+        - metric: state.arab_coalition_intact
+          operator: EQ
+          value: false
+      description: "以色列介入，阿拉伯聯盟瓦解"
+
+    - condition_id: IRAQ_ATTRIT_WIN
+      side: IRAQ
+      grade: "伊拉克消耗勝利"
+      priority: 2
+      requires:
+        - metric: state.coalition_casualties
+          operator: GTE
+          value: 5000
+      description: "聯軍傷亡超過政治承受閾值"
+
+    - condition_id: IRAQ_TIME_WIN
+      side: IRAQ
+      grade: "伊拉克時間勝利"
+      priority: 3
+      requires:
+        - metric: state.turn
+          operator: GTE
+          value: 32
+        - metric: state.kuwait_liberation
+          operator: LT
+          value: 0.50
+      description: "超過100小時科威特未解放"
+
+    # ── 聯軍勝利 ──────────────────────────────────────────────
+    - condition_id: COALITION_PERFECT_WIN
+      side: COALITION
+      grade: "完全勝利（史瓦茲柯夫理想）"
+      priority: 4
+      requires:
+        - metric: state.kuwait_liberation
+          operator: GTE
+          value: 0.90
+        - metric: state.rgfc_escaped
+          operator: LTE
+          value: 0.15
+        - metric: units.IQ_RGFC_NORTH.strength
+          operator: LTE
+          value: 0.15
+        - metric: state.ceasefire_done
+          operator: EQ
+          value: true
+      description: "科威特解放，共和國衛隊殲滅，完美合圍"
+
+    - condition_id: COALITION_LIMITED_WIN
+      side: COALITION
+      grade: "有限勝利（Bush停火過早）"
+      priority: 5
+      requires:
+        - metric: state.kuwait_liberation
+          operator: GTE
+          value: 0.90
+        - metric: state.rgfc_escaped
+          operator: GTE
+          value: 0.45
+        - metric: state.ceasefire_done
+          operator: EQ
+          value: true
+      description: "科威特解放但RGFC大量逃脫"
+
+    - condition_id: COALITION_FULL_WIN
+      side: COALITION
+      grade: "標準勝利"
+      priority: 6
+      requires:
+        - metric: state.kuwait_liberation
+          operator: GTE
+          value: 0.90
+        - metric: units.IQ_RGFC_NORTH.strength
+          operator: LTE
+          value: 0.40
+        - metric: state.coalition_casualties
+          operator: LT
+          value: 2000
+        - metric: state.arab_coalition_intact
+          operator: EQ
+          value: true
+        - metric: state.ceasefire_done
+          operator: EQ
+          value: true
+      description: "科威特解放，共衛重創，聯盟完整"
+
+
+intelligence:
+  enabled: false                 # HISTORICAL 模式不需要不確定性
+  uncertainty_mode: FIXED
+
+
+ui:
+  map_style: DESERT
+  primary_color: "#d97706"       # 沙漠琥珀色
+  side_a_color: "#1d4ed8"        # 聯軍藍
+  side_b_color: "#b91c1c"        # 伊拉克紅
+  key_metrics:
+    - metric_id: kuwait_liberation
+      label: "科威特解放"
+      path: state.kuwait_liberation
+      format: PERCENT
+      warning_threshold: 0.0
+    - metric_id: scud_pressure
+      label: "以色列壓力"
+      path: state.scud_pressure
+      format: INT
+      warning_threshold: 75
+    - metric_id: rgfc_escaped
+      label: "共衛逃脫率"
+      path: state.rgfc_escaped
+      format: PERCENT
+      warning_threshold: 0.45
+    - metric_id: coalition_casualties
+      label: "聯軍傷亡"
+      path: state.coalition_casualties
+      format: INT
+      warning_threshold: 3000

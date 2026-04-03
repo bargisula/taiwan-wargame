@@ -59,6 +59,28 @@ CREATE INDEX IF NOT EXISTS idx_results_scenario ON simulation_results(scenario_i
 CREATE INDEX IF NOT EXISTS idx_results_outcome ON simulation_results(outcome);
 CREATE INDEX IF NOT EXISTS idx_logs_result ON combat_logs(result_id);
 CREATE INDEX IF NOT EXISTS idx_snapshots_result ON snapshots(result_id);
+
+-- 情報知識庫：新聞文章表
+CREATE TABLE IF NOT EXISTS news_articles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    content TEXT NOT NULL,
+    source TEXT DEFAULT '',
+    pub_date TEXT DEFAULT '',
+    title TEXT DEFAULT '',
+    summary TEXT DEFAULT '',
+    category TEXT DEFAULT '',
+    importance INTEGER DEFAULT 3,
+    tags TEXT DEFAULT '[]',
+    units TEXT DEFAULT '[]',
+    weapons TEXT DEFAULT '[]',
+    bases TEXT DEFAULT '[]',
+    tactics TEXT DEFAULT '[]',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_articles_category ON news_articles(category);
+CREATE INDEX IF NOT EXISTS idx_articles_importance ON news_articles(importance);
+CREATE INDEX IF NOT EXISTS idx_articles_created ON news_articles(created_at);
 """
 
 

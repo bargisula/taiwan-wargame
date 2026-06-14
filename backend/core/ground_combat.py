@@ -655,6 +655,26 @@ class GroundCombatEngine:
 
     # ── 增援 ────────────────────────────────────────────────────────────────
 
+    def add_attacker_reinforcement(self, amount: float) -> bool:
+        """主引擎登陸新波次時注入攻方兵力，分配到攻方持有的登陸/港口/機場節點。
+
+        讓節點圖內的 PLA 兵力反映實際登陸的波次（運力守恆下波次本身已受海戰削弱），
+        取代原本與實際登陸脫節的固定抽象增援。回傳是否成功注入（無補給節點則否）。
+        """
+        if amount <= 0:
+            return False
+        supply_nodes = [
+            n for n in self.nodes.values()
+            if n.controller == "ATTACKER"
+            and (n.is_landing or n.type == "PORT_CITY" or n.has_airport)
+        ]
+        if not supply_nodes:
+            return False
+        per = amount / len(supply_nodes)
+        for node in supply_nodes:
+            node.attacker_strength += per
+        return True
+
     def _reinforce(self):
         cap = self._supply_capacity()
         if cap <= 0:

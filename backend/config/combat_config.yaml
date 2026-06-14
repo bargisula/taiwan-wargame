@@ -352,7 +352,7 @@ decapitation:
 # ── 封鎖能源系統 ──────────────────────────────────────────────────────────
 blockade_energy:
   # 封鎖效能公式：effectiveness = PLA_naval_control - ROC_naval_contestation
-  control_per_naval_unit: 0.15       # 每個PLA海軍單位貢獻的控制度
+  control_per_naval_unit: 0.18       # 每個PLA海軍單位貢獻的控制度
   contestation_per_roc_naval: 0.12   # 每個ROC海軍單位的抗衡度
   max_effectiveness: 1.0
   min_effectiveness: 0.0
@@ -371,13 +371,15 @@ blockade_energy:
     collapse: 0.030
   hit_rate_penalty_severe: 0.90      # 嚴重缺能時命中率乘數
   # 美國介入解封鎖效果
+  # 美援解封鎖：改為較緩梯度，避免「任何美援即完全廢掉封鎖」的二元懸崖。
+  # 各等級平滑改變能源耗盡日（進而改變是否趕在戰役視窗內投降），而非開關。
   us_relief_factor:
     NONE: 0.0
-    SYMBOLIC: 0.10
-    LIGHT: 0.30
-    MEDIUM: 0.50
-    HEAVY: 0.80
-    DIRECT: 0.80
+    SYMBOLIC: 0.06
+    LIGHT: 0.13
+    MEDIUM: 0.25
+    HEAVY: 0.42
+    DIRECT: 0.62
 
 # ── 核武選項 ────────────────────────────────────────────────────────────
 nuclear:

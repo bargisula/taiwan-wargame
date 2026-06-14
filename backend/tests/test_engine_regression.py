@@ -152,6 +152,31 @@ def test_missile_coercion_no_capital_fall():
     assert not bad, f"MISSILE_COERCION 觸發了登陸式結束：{set(bad)}"
 
 
+def test_blockade_has_win_path():
+    """封鎖（強 PLA、無美援）→ PLA 應能走能源絞殺贏（economic_surrender）。
+
+    鎖住輕量 Campaign Phase：封鎖不登陸、跑長視窗，讓能源絞殺成為 PLA 的勝利路徑。
+    """
+    r = rates(make_scenario(
+        "reg_blk_win", strategy=PLAStrategy.BLOCKADE, us_support=SupportLevel.NONE,
+        roc_leadership=ROCLeadership.WEAK, pla_leadership=PLALeadership.AGGRESSIVE,
+        surprise=SurpriseLevel.HIGH, ammo_days=30, fuel_days=60))
+    assert r["pla"] >= 0.6, (
+        f"封鎖強 PLA 無美援，PLA 勝率僅 {r['pla']:.2f}（能源絞殺路徑失效？）")
+
+
+def test_blockade_us_support_helps_roc():
+    """封鎖下，重度美援應降低 PLA 勝率（解封鎖 / 延後能源耗盡）。"""
+    none = rates(make_scenario("reg_blk_none", strategy=PLAStrategy.BLOCKADE,
+                               us_support=SupportLevel.NONE, intervention_day=3,
+                               ammo_days=30, fuel_days=60))
+    heavy = rates(make_scenario("reg_blk_heavy", strategy=PLAStrategy.BLOCKADE,
+                                us_support=SupportLevel.HEAVY, intervention_day=3,
+                                ammo_days=30, fuel_days=60))
+    assert heavy["pla"] <= none["pla"], (
+        f"重度美援未降低封鎖 PLA 勝率：none={none['pla']:.2f} heavy={heavy['pla']:.2f}")
+
+
 # ── ② 單調性斷言 ─────────────────────────────────────────────────────────────
 def test_us_support_monotonic_helps_roc():
     """美援越強 ⇒ ROC 勝率單調不減。"""

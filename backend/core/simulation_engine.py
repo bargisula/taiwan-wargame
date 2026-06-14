@@ -64,6 +64,19 @@ class SimulationEngine:
         self.max_turns = sim_cfg.get("max_turns", 60)
         self.turns_per_day = sim_cfg.get("turns_per_day", 2)
 
+        # ── 輕量 Campaign Phase：戰略閘 phase + 戰役視窗長度 ────────────────────
+        # 引擎原本不管戰略都跑全部 phase（含登陸），導致封鎖照樣登陸、各戰略結局雷同。
+        # 此處依 PLA 戰略決定「是否實際登陸地面部隊」與「戰役時間視窗」，讓各戰略走對的勝利路徑。
+        _strat = getattr(getattr(scenario, "pla_initial", None), "strategy", None)
+        self._strategy_val = _strat.value if hasattr(_strat, "value") else str(_strat)
+        self._lands_troops = self._strategy_val in ("AMPHIBIOUS_ASSAULT", "HYBRID")
+        # 戰役視窗（天）：封鎖是月級戰役（CSIS 20 週），其餘為週級
+        self._campaign_max_days = {
+            "BLOCKADE": 120, "HYBRID": 90,
+            "MISSILE_COERCION": 45, "MISSILE_STRIKE": 45, "DECAPITATION": 30,
+        }.get(self._strategy_val, 30)
+        self.max_turns = self._campaign_max_days * self.turns_per_day
+
         self.ammo_rates = self.config.get("ammo_consumption", {})
         self.passive_drain = self.config.get("passive_ammo_drain", 0.002)
         self.missile_cfg = self.config.get("missile", {})
@@ -677,15 +690,19 @@ class SimulationEngine:
         self._execute_missile_phase(context)        # 1. PLA 飛彈打擊（混合：壓制防空+打擊登陸區）
         self._execute_pla_artillery_phase(context)  # 2. PLA 火箭炮（登陸前面積壓制）
         self._execute_naval_phase(context)          # 3. 海上交戰（含艦砲對陸支援）
-        self._execute_airborne_phase(context)       # 4. PLA 空降
         self._execute_air_phase(context)            # 5. 空戰（相位感知目標選擇）
-        self._execute_transport_phase(context)      # 6. PLA 海運
-        self._execute_amphibious_phase(context)     # 7. 兩棲登陸
-        self._execute_ground_phase(context)         # 8. 地面戰（鄰接 region fallback）
-        self._sync_ground_step()                    # 8a. 節點圖地面戰（橋接 GroundCombatEngine）
-        self._execute_retreat_phase(context)        # 8b. 撤退判斷（地面戰後）
-        self._execute_mine_checks(context)          # 9. 地雷
-        self._advance_transported_units()           # 10. 登陸階段推進（含後續波次）
+
+        # 登陸/地面相關 phase：僅在會實際登陸的戰略執行（封鎖/飛彈脅迫/斬首不登陸）
+        if self._lands_troops:
+            self._execute_airborne_phase(context)   # 4. PLA 空降
+            self._execute_transport_phase(context)  # 6. PLA 海運
+            self._execute_amphibious_phase(context) # 7. 兩棲登陸
+            self._execute_ground_phase(context)     # 8. 地面戰（鄰接 region fallback）
+            self._sync_ground_step()                # 8a. 節點圖地面戰（橋接 GroundCombatEngine）
+            self._execute_retreat_phase(context)    # 8b. 撤退判斷（地面戰後）
+            self._execute_mine_checks(context)      # 9. 地雷
+            self._advance_transported_units()       # 10. 登陸階段推進（含後續波次）
+
         self._end_of_turn_upkeep(context)           # 11. 回合結算
         self._execute_decapitation_phase(context)   # 12. 斬首作戰（DECAPITATION 策略專屬）
         self._execute_blockade_energy(context)      # 13. 封鎖能源系統（BLOCKADE 策略）
@@ -1312,12 +1329,30 @@ class SimulationEngine:
             "ground_max_turns":          self.max_turns,
         }
         self._ground_engine = GroundCombatEngine(scenario_dict, seed=self.seed + 1)
+        # 初始登陸兵力已計入 initial_landing_strength，標記為「已注入節點圖」
+        for u in established:
+            u._fed_to_ground = True
         return True
 
     def _sync_ground_step(self):
         """地面推進 phase 後呼叫：驅動地面戰引擎一回合，把結果寫入 GameState。"""
         if not self._ensure_ground_engine():
             return
+
+        # ── 把新登陸波次的兵力注入節點圖（讓 PLA 累積兵力能真正推進到台北）──────
+        # 修正前：節點圖只在初始化時取一次兵力 + 固定抽象增援，與實際登陸波次脫節，
+        # 導致 PLA 即使後續多波上岸，節點圖內兵力仍不足以攻佔首都節點（決定性勝 0%）。
+        _gt = (UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS,
+               UnitType.ROCKET_ARTILLERY)
+        new_waves = [u for u in self.pla_units
+                     if u.landing_phase == LandingPhase.ESTABLISHED
+                     and u.unit_type in _gt and u.is_active
+                     and not getattr(u, "_fed_to_ground", False)]
+        if new_waves:
+            add_str = sum(u.effective_strength for u in new_waves) * self._ground_str_scale
+            self._ground_engine.add_attacker_reinforcement(add_str)
+            for u in new_waves:
+                u._fed_to_ground = True
 
         step = self._ground_engine.step()
 
@@ -1921,7 +1956,8 @@ class SimulationEngine:
         # 以「PLA 島上戰力 vs ROC 總戰力」判斷，排除艦艇干擾
         te = conditions.get("time_exhaustion", {})
         if te.get("enabled", True):
-            max_days = te.get("max_days", 30)
+            # 防禦成功的時限 = 戰役視窗（封鎖需撐 120 天才算守住，非固定 30 天）
+            max_days = max(te.get("max_days", 30), self._campaign_max_days)
             ratio = te.get("roc_advantage_ratio", 0.5)
             # pla_island_str 為 0 代表從未登陸或已清除，ROC 防禦成功更明確
             if self.day >= max_days:

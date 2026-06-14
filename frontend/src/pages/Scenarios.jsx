@@ -97,7 +97,7 @@ function ScenarioCard({ scenario, onDelete, onEdit }) {
   );
 }
 
-export default function ScenariosPage() {
+export default function ScenariosPage({ basePath = '' }) {
   const { scenarios, loading, error, reload, remove } = useScenarios();
   const [search, setSearch] = useState('');
   const [importing, setImporting] = useState(false);
@@ -149,7 +149,7 @@ export default function ScenariosPage() {
             className="px-3 py-2 text-sm border border-[var(--color-border)] rounded-lg hover:bg-[var(--color-surface)] transition-colors disabled:opacity-50">
             {importing ? '匯入中...' : '📥 匯入 YAML'}
           </button>
-          <button onClick={() => navigate('/scenarios/new')}
+          <button onClick={() => navigate(`${basePath}/scenarios/new`)}
             className="px-3 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors">
             ＋ 建立新情境
           </button>
@@ -190,7 +190,7 @@ export default function ScenariosPage() {
               key={s.scenario_id}
               scenario={s}
               onDelete={handleDelete}
-              onEdit={(id) => navigate(`/scenarios/${id}/edit`)}
+              onEdit={(id) => navigate(`${basePath}/scenarios/${id}/edit`)}
             />
           ))}
         </div>

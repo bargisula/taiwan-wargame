@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, NavLink } from 'react-router-dom';
+import { Routes, Route, NavLink, Outlet } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import ScenariosPage from './pages/Scenarios';
 import ScenarioEditorPage from './pages/ScenarioEditor';
@@ -12,6 +12,12 @@ import DesertStormPage from './pages/DesertStorm';
 import GroundCombatPage from './pages/GroundCombat';
 import MiddleEastPage from './pages/MiddleEast';
 import RLPage from './pages/RL';
+import V2Layout from './pages/v2/V2Layout';
+import V2Overview from './pages/v2/V2Overview';
+import V2Simulation from './pages/v2/V2Simulation';
+import V2Sensitivity from './pages/v2/V2Sensitivity';
+import V2Blockade from './pages/v2/V2Blockade';
+import V2Damage from './pages/v2/V2Damage';
 
 function NavItem({ to, children }) {
   return (
@@ -22,7 +28,8 @@ function NavItem({ to, children }) {
   );
 }
 
-export default function App() {
+// 完整實驗室殼層（含沙漠風暴/中東/RL）
+function LabLayout() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -46,29 +53,58 @@ export default function App() {
               <NavItem to="/methodology">方法論</NavItem>
             </nav>
           </div>
-          <div className="text-xs text-[var(--color-text-muted)] font-mono">Phase 3.5 · v3.5</div>
+          <div className="flex items-center gap-3">
+            <NavLink to="/v2" className="text-xs px-2 py-0.5 rounded bg-emerald-900/40 text-emerald-400 border border-emerald-600/30 hover:bg-emerald-900/60 transition-colors" title="切換到聚焦台海的延伸應用版">
+              台海延伸應用版 →
+            </NavLink>
+            <span className="text-xs text-[var(--color-text-muted)] font-mono">Phase 3.5 · v3.5</span>
+          </div>
         </div>
       </header>
       <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/scenarios" element={<ScenariosPage />} />
-          <Route path="/scenarios/new" element={<ScenarioEditorPage />} />
-          <Route path="/scenarios/:scenarioId/edit" element={<ScenarioEditorPage />} />
-          <Route path="/simulation" element={<SimulationPage />} />
-          <Route path="/monte-carlo" element={<MonteCarloPage />} />
-          <Route path="/analysis" element={<AnalysisPage />} />
-          <Route path="/intel" element={<IntelDatabasePage />} />
-          <Route path="/desert-storm" element={<DesertStormPage />} />
-          <Route path="/ground-combat" element={<GroundCombatPage />} />
-          <Route path="/middle-east" element={<MiddleEastPage />} />
-          <Route path="/rl" element={<RLPage />} />
-          <Route path="/methodology" element={<MethodologyPage />} />
-        </Routes>
+        <Outlet />
       </main>
       <footer className="border-t border-[var(--color-border)] py-3 text-center text-xs text-[var(--color-text-muted)]">
         台海兵棋推演系統 · Phase 3.5: 進階分析 · 2026
       </footer>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      {/* 完整實驗室 */}
+      <Route element={<LabLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/scenarios" element={<ScenariosPage />} />
+        <Route path="/scenarios/new" element={<ScenarioEditorPage />} />
+        <Route path="/scenarios/:scenarioId/edit" element={<ScenarioEditorPage />} />
+        <Route path="/simulation" element={<SimulationPage />} />
+        <Route path="/monte-carlo" element={<MonteCarloPage />} />
+        <Route path="/analysis" element={<AnalysisPage />} />
+        <Route path="/intel" element={<IntelDatabasePage />} />
+        <Route path="/desert-storm" element={<DesertStormPage />} />
+        <Route path="/ground-combat" element={<GroundCombatPage />} />
+        <Route path="/middle-east" element={<MiddleEastPage />} />
+        <Route path="/rl" element={<RLPage />} />
+        <Route path="/methodology" element={<MethodologyPage />} />
+      </Route>
+
+      {/* 台海延伸應用版（聚焦台海封鎖戰役，沙漠風暴/中東/RL 不出現） */}
+      <Route path="/v2" element={<V2Layout />}>
+        <Route index element={<V2Overview />} />
+        <Route path="scenarios" element={<ScenariosPage basePath="/v2" />} />
+        <Route path="scenarios/new" element={<ScenarioEditorPage basePath="/v2" />} />
+        <Route path="scenarios/:scenarioId/edit" element={<ScenarioEditorPage basePath="/v2" />} />
+        <Route path="simulation" element={<V2Simulation />} />
+        <Route path="monte-carlo" element={<MonteCarloPage />} />
+        <Route path="sensitivity" element={<V2Sensitivity />} />
+        <Route path="blockade" element={<V2Blockade />} />
+        <Route path="damage" element={<V2Damage />} />
+        <Route path="intel" element={<IntelDatabasePage />} />
+        <Route path="methodology" element={<MethodologyPage />} />
+      </Route>
+    </Routes>
   );
 }

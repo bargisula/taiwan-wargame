@@ -4,7 +4,7 @@ import { useScenario } from '../hooks/useScenarios';
 import ScenarioBuilder from '../components/ScenarioBuilder';
 import { createScenario, updateScenario } from '../utils/api';
 
-export default function ScenarioEditorPage() {
+export default function ScenarioEditorPage({ basePath = '' }) {
   const { scenarioId } = useParams();
   const navigate = useNavigate();
   const { scenario, loading, error } = useScenario(scenarioId);
@@ -17,7 +17,7 @@ export default function ScenarioEditorPage() {
     } else {
       await updateScenario(scenarioId, formData);
     }
-    navigate('/scenarios');
+    navigate(`${basePath}/scenarios`);
   };
 
   if (!isNew && loading) {
@@ -39,7 +39,7 @@ export default function ScenarioEditorPage() {
       <ScenarioBuilder
         onSave={handleSave}
         initialScenario={isNew ? undefined : scenario}
-        onCancel={() => navigate('/scenarios')}
+        onCancel={() => navigate(`${basePath}/scenarios`)}
       />
     </div>
   );

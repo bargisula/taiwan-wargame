@@ -1,8 +1,23 @@
 # backend/config/oob_config.yaml
 # 戰鬥序列（Order of Battle）- 所有部隊編成定義
 # max_salvos: 各武器最大發射波次（引擎讀取後計算消耗率 = 1/max_salvos）
+#
+# ── 來源等級（參數溯源）────────────────────────────────────────────────────
+#   [公開資料] 有公開出處可查（下方標明出處）
+#   [推估]     以公開資料推估、或業界常識換算
+#   [假設]     無可靠來源，純設定值
+#
+# 主要溯源出處：
+#   《共軍攻台兩棲戰力》（2023 中共政軍發展評估報告 第四章）
+#     表4-2 陸軍 6 個兩棲合成旅 ~3萬人（首波搶灘主力）
+#     表4-3 海軍陸戰隊 6 個陸戰旅 ~4萬人
+#     表4-4 海軍登陸艦艇：075型LHA×3、071型LPD×8、072B×6、072A×9…
+#     表4-5 運力：075=1,200兵力/50-60 ZTD-05/30直升機；071=730兵力/24 ZTD-05
+#           海軍兩棲艦隊首波 ~2.4萬兵力 + 900輛兩棲裝甲車；滾裝民船為第二梯隊（需港口）
+#   註：PLA 兩棲/艦艇數字經此來源核對為 [公開資料]；ROC 地面 OOB 此來源未涵蓋，暫列 [推估]。
 
 # ── ROC 部隊 ──────────────────────────────────────────────
+# 來源等級：以下 ROC 地面/海空兵力暫為 [推估]（手上 PDF 未涵蓋 ROC OOB，待另尋公開資料溯源）
 roc_forces:
 
   # 地面部隊
@@ -36,7 +51,7 @@ roc_forces:
     latitude: 22.65
     longitude: 120.35
 
-  - name: "ROC 裝甲旅"
+  - name: "ROC 裝甲旅 (北部)"
     unit_type: ARMORED
     echelon: BRIGADE
     region: NORTH
@@ -45,6 +60,26 @@ roc_forces:
     defense: 0.65
     latitude: 24.75
     longitude: 121.05
+
+  - name: "ROC 裝甲旅 (中部)"
+    unit_type: ARMORED
+    echelon: BRIGADE
+    region: CENTRAL
+    strength: 0.78
+    firepower: 0.75
+    defense: 0.60
+    latitude: 24.15
+    longitude: 120.65
+
+  - name: "ROC 裝甲旅 (南部)"
+    unit_type: ARMORED
+    echelon: BRIGADE
+    region: SOUTH
+    strength: 0.75
+    firepower: 0.72
+    defense: 0.58
+    latitude: 22.90
+    longitude: 120.45
 
   - name: "ROC 砲兵群"
     unit_type: ARTILLERY
@@ -96,13 +131,13 @@ roc_forces:
     echelon: FLEET
     region: NORTH
     strength: 0.82
-    firepower: 0.85
+    firepower: 0.75
     defense: 0.60
     latitude: 25.128
     longitude: 121.742
     max_salvos:
-      anti_ship_missile: 6      # 4艘紀德級，雄風二/三，約60枚÷10枚/波
-      sam_ammo: 20              # SM-2，約200枚÷10枚/次
+      anti_ship_missile: 5      # 成功級×4+錦江級，雄風二/三，約50枚÷10枚/波
+      sam_ammo: 10              # SM-1MR，約100枚÷10枚/次
 
   - name: "ROC 第124艦隊 (左營)"
     unit_type: NAVAL
@@ -130,18 +165,19 @@ roc_forces:
       anti_ship_missile: 3      # 小型艦為主，雄風二，約30枚÷10枚/波
       sam_ammo: 6
 
-  # 第168艦隊改為潛艦（蘇澳）
-  - name: "ROC 第168潛艦中隊 (蘇澳)"
-    unit_type: SUBMARINE
-    echelon: SQUADRON
+  # 第168艦隊：基隆級驅逐艦×4，蘇澳中正基地（台灣主要水面打擊力量）
+  - name: "ROC 第168艦隊 (蘇澳)"
+    unit_type: NAVAL
+    echelon: FLEET
     region: EAST
-    strength: 0.78
-    firepower: 0.80
-    defense: 0.75
+    strength: 0.85
+    firepower: 0.90
+    defense: 0.70
     latitude: 24.600
     longitude: 121.851
     max_salvos:
-      torpedo: 6                # 2艘劍龍級，各20枚魚雷，每波3枚，約6-7波
+      anti_ship_missile: 8      # 基隆級×4，魚叉×32+雄風×16，約80枚÷10枚/波
+      sam_ammo: 24              # SM-2 標準二型，約240枚÷10枚/次
 
   # 原有潛艦戰隊（左營）
   - name: "ROC 第256戰隊 (潛艦)"
@@ -253,6 +289,8 @@ pla_forces:
     longitude: 119.00
 
   # ── PLA 海軍（10 單位）──────────────────────────────────────
+  # 來源等級：登陸艦艇組成 [公開資料]《共軍攻台兩棲戰力》表4-4/4-5；
+  #          打擊群/潛艦的 strength/firepower 仍為 [推估]。
 
   # 1. 北路打擊群：3×055（336單元）+ 4×052D（256單元）= 592單元
   - name: "PLA 北路打擊群"
@@ -324,6 +362,8 @@ pla_forces:
 
   # 5. 兩棲主力運輸群：075×3、071×8，第一梯隊
   #    strength 決定 CONSOLIDATING 時生成的旅數量
+  #    [公開資料]《共軍攻台兩棲戰力》表4-4：075型×3、071型×8（與此處組成一致）
+  #    [推估] 首波運力對應 ~2.4萬兵力+900輛兩棲車（表4-5）；transport_capacity 為換算值
   - name: "PLA 兩棲主力運輸群"
     unit_type: TRANSPORT_HEAVY
     echelon: FLEET
@@ -340,6 +380,7 @@ pla_forces:
 
   # 6. 徵用船團：民用滾裝船，後續增援
   #    requires_port: 港口 HP > 50% 才能卸貨
+  #    [公開資料]《共軍攻台兩棲戰力》表4-6：滾裝民船為第二梯隊、需港口卸載（渤海航線30+艘）
   - name: "PLA 徵用船團"
     unit_type: TRANSPORT_RORO
     echelon: FLEET
@@ -416,6 +457,8 @@ pla_forces:
 
 
 # ── PLA 登陸部隊模板（不是初始單位，由運輸群在 CONSOLIDATING 階段生成）──
+# 來源等級：對應《共軍攻台兩棲戰力》表4-2 陸軍 6 個兩棲合成旅（每旅~5,000人/400輛車，
+#          首波搶灘主力）。此處 strength/firepower 為 [推估]，旅別組成為 [公開資料]。
 # 運輸群 strength 決定生成數量：
 #   strength >= 0.8 → 3個旅（突擊旅+陸軍旅+裝甲旅）
 #   strength >= 0.5 → 2個旅（突擊旅+陸軍旅）

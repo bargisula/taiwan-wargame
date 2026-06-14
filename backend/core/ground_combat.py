@@ -389,7 +389,9 @@ class GroundCombatEngine:
                     "node_controls": {nid: n.controller for nid, n in self.nodes.items()},
                     "node_supply": {}, "new_events": [],
                     "attacker_casualties": self.attacker_total_casualties,
-                    "defender_casualties": self.defender_total_casualties}
+                    "defender_casualties": self.defender_total_casualties,
+                    "attacker_strength_total": sum(n.attacker_strength for n in self.nodes.values()),
+                    "defender_strength_total": sum(n.defender_strength for n in self.nodes.values())}
 
         prev_event_count = len(self.events)
         self.turn += 1
@@ -414,6 +416,8 @@ class GroundCombatEngine:
             "new_events": self.events[prev_event_count:],
             "attacker_casualties": self.attacker_total_casualties,
             "defender_casualties": self.defender_total_casualties,
+            "attacker_strength_total": sum(n.attacker_strength for n in self.nodes.values()),
+            "defender_strength_total": sum(n.defender_strength for n in self.nodes.values()),
         }
 
     # ── 補給 ────────────────────────────────────────────────────────────────

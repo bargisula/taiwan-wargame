@@ -112,6 +112,36 @@ class SimulationEngine:
         self._pla_had_beachhead: bool = False           # 曾建立灘頭（防止開局就觸發）
         self._pla_island_strength_peak: float = 0.0    # 島上兵力歷史峰值
 
+        # ── RL agent state (PLA) ─────────────────────────────────────────
+        self._pla_rl_priority: Optional[str] = None      # 本回合目標優先類型
+        self._pla_rl_concentrate_fire: bool = False       # 飽和攻擊單一目標
+        self._pla_rl_retreat_damaged: bool = False        # 主動後撤受損單位
+        self._pla_rl_landing_speed: float = 1.0          # 登陸速度倍率
+        self._pla_rl_landing_region: Optional[str] = None  # 強制登陸區域
+        # ── RL agent state (ROC) ─────────────────────────────────────────
+        self._roc_rl_priority: Optional[str] = None      # ROC 目標優先類型
+        self._roc_rl_naval_aggressive: bool = True        # 海軍是否主動出擊
+        self._roc_rl_ad_active: bool = True               # 防空是否主動開機
+        self._roc_rl_armor_region: Optional[str] = None  # 裝甲旅集結區域
+        self._roc_rl_resupply: bool = False               # 優先補給低戰力單位
+        # 用於 reward 計算的前一回合快照
+        self._prev_roc_strength: float = 0.0
+        self._prev_pla_strength: float = 0.0
+
+        # ── Ground bridge state ───────────────────────────────────────────
+        self._ground_engine = None          # GroundCombatEngine，首次登陸後初始化
+        self._ground_str_scale: float = 100.0  # Unit.effective_strength(0-1) ↔ 節點強度換算係數
+        # 節點圖為地面戰唯一權威解算層；下列追蹤累計傷亡以取每回合增量（避免複利重扣）
+        self._prev_ground_atk_cas: float = 0.0
+        self._prev_ground_def_cas: float = 0.0
+        # 節點圖回傳的地面戰役勝負（灘頭降級後，地面勝負由此判定）
+        self._ground_victory: Optional[str] = None
+        self._beachhead_phase_announced: bool = False  # 灘頭階段轉換事件只發一次
+
+        # ── Shared GameState（三引擎共用快照）────────────────────────────────
+        from backend.core.game_state import GameState
+        self._game_state = GameState(scenario=scenario)
+
         # Subsystems
         self.resolver = CombatResolver()
         self.minefield_mgr = MinefieldManager(config=self.config)  # 從 combat_config.yaml 讀取地雷參數
@@ -439,11 +469,62 @@ class SimulationEngine:
         return [u for u in candidates if self._in_range(attacker, u)]
 
     def _select_target(self, attacker: Unit, candidates: list[Unit]) -> Optional[Unit]:
-        """Use behavior_config for weighted target selection."""
+        """Use behavior_config for weighted target selection.
+        PLA/ROC side: respect RL priority override when set."""
+        filtered = candidates
+
+        # PLA RL 優先
+        if attacker.side == Side.PLA and self._pla_rl_priority and self._pla_rl_priority != "SPREAD":
+            filtered = self._filter_by_pla_rl_priority(candidates, self._pla_rl_priority)
+            if not filtered:
+                filtered = candidates
+        # PLA 飽和攻擊：選最弱目標
+        if attacker.side == Side.PLA and self._pla_rl_concentrate_fire and len(filtered) > 1:
+            return min(filtered, key=lambda u: u.strength)
+
+        # ROC RL 優先
+        if attacker.side == Side.ROC and self._roc_rl_priority and self._roc_rl_priority != "SPREAD":
+            filtered = self._filter_by_roc_rl_priority(candidates, self._roc_rl_priority)
+            if not filtered:
+                filtered = candidates
+        # ROC 裝甲旅集結：優先打指定區域的 PLA 單位
+        if (attacker.side == Side.ROC
+                and attacker.unit_type == UnitType.ARMORED
+                and self._roc_rl_armor_region):
+            region_filtered = [c for c in filtered if c.region == self._roc_rl_armor_region]
+            if region_filtered:
+                filtered = region_filtered
+
         return select_target(
-            attacker, candidates,
+            attacker, filtered,
             self.behavior_config, self.matchup_matrix,
         )
+
+    def _filter_by_pla_rl_priority(self, candidates: list[Unit], priority: str) -> list[Unit]:
+        """PLA RL：篩選 ROC 目標。"""
+        priority_map = {
+            "AIR_DEFENSE": [UnitType.AIR_DEFENSE],
+            "NAVAL":        [UnitType.NAVAL, UnitType.SUBMARINE,
+                             UnitType.NAVAL_MINELAYER, UnitType.COASTAL_MISSILE],
+            "ARMORED":      [UnitType.ARMORED],
+            "ARTILLERY":    [UnitType.ARTILLERY],
+            "GROUND":       [UnitType.GROUND, UnitType.ARMORED, UnitType.ARTILLERY],
+        }
+        target_types = priority_map.get(priority, [])
+        return [c for c in candidates if c.unit_type in target_types]
+
+    def _filter_by_roc_rl_priority(self, candidates: list[Unit], priority: str) -> list[Unit]:
+        """ROC RL：篩選 PLA 目標。"""
+        priority_map = {
+            "TRANSPORT":    [UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO],
+            "AMPHIBIOUS":   [UnitType.AMPHIBIOUS],
+            "NAVAL_STRIKE": [UnitType.NAVAL_STRIKE, UnitType.CARRIER_GROUP,
+                             UnitType.NAVAL, UnitType.NAVAL_SUPPORT],
+            "MISSILE":      [UnitType.MISSILE, UnitType.ROCKET_ARTILLERY],
+            "GROUND":       [UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS],
+        }
+        target_types = priority_map.get(priority, [])
+        return [c for c in candidates if c.unit_type in target_types]
 
     def _build_context(self, base_context: dict) -> dict:
         """Build full context with strategy_params, matchup_matrix, weather_mods, event_effects."""
@@ -601,6 +682,7 @@ class SimulationEngine:
         self._execute_transport_phase(context)      # 6. PLA 海運
         self._execute_amphibious_phase(context)     # 7. 兩棲登陸
         self._execute_ground_phase(context)         # 8. 地面戰（鄰接 region fallback）
+        self._sync_ground_step()                    # 8a. 節點圖地面戰（橋接 GroundCombatEngine）
         self._execute_retreat_phase(context)        # 8b. 撤退判斷（地面戰後）
         self._execute_mine_checks(context)          # 9. 地雷
         self._advance_transported_units()           # 10. 登陸階段推進（含後續波次）
@@ -1139,51 +1221,13 @@ class SimulationEngine:
                     })
 
     def _execute_ground_phase(self, context: dict):
-        """Ground combat. AMPHIBIOUS (ESTABLISHED) now participates."""
-        roc_ground = [u for u in self.roc_units
-                      if u.unit_type in (UnitType.GROUND, UnitType.ARMORED) and u.is_combat_effective]
+        """島上地面戰由節點圖（GroundCombatEngine）唯一權威解算，見 _sync_ground_step。
 
-        # FIX: Include AMPHIBIOUS in ground combat after ESTABLISHED
-        pla_ground = [u for u in self.pla_units
-                      if u.unit_type in (UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS)
-                      and u.is_combat_effective
-                      and self._is_on_island(u)]
-
-        for pla_unit in pla_ground:
-            matched = [u for u in roc_ground if u.region == pla_unit.region]
-            if not matched:
-                # 使用細緻 sub-region 鄰接圖（有 sub_region 資訊時）或宏觀 REGION_ADJACENCY
-                adj = self._get_adjacent_regions(pla_unit)
-                matched = [u for u in roc_ground if u.region in adj]
-            if not matched:
-                # 真的沒有接觸 → PLA 自由推進，本回合不計地面戰損
-                continue
-            defender = self._select_target(pla_unit, matched) or random.choice(matched)
-
-            # ── 地形防禦倍率（優先使用 sub_region 精確值）────────────────────
-            terrain = self.terrains.get(
-                getattr(pla_unit, "_beach_sub_region", None) or pla_unit.region
-            )
-            terrain_defense = self._get_terrain_defense_mult(pla_unit)
-
-            # ── 移動成本懲罰：PLA 從灘頭往內陸推進時，攻擊力依目標地形折損 ──
-            # 取 defender 所在 sub_region 或 region 的 movement_cost，攻方有效攻擊力 = 1/movement_cost
-            defender_sub = getattr(defender, "_sub_region", None) or defender.region
-            movement_attack_mult = 1.0 / max(1.0, self._get_movement_cost(defender_sub))
-
-            ctx = {
-                **context,
-                "terrain_type": terrain.terrain_type if terrain else "PLAIN",
-                "terrain_defense": terrain_defense,
-                "movement_attack_mult": movement_attack_mult,  # 攻方地形穿越懲罰
-            }
-            result = self.resolver.resolve(pla_unit, defender, ctx)
-            _rd = result.to_dict()
-            self.combat_log.append(_rd)
-            self._turn_combat_log.append(_rd)
-            self._consume_ammo(pla_unit)
-            self._consume_ammo(defender)
-
+        【雙重解算修正】原本此處有一個 PLA-vs-ROC 單位對戰迴圈，與節點圖各自裁決
+        同一場地面戰、各扣一次血（且只扣 PLA、不扣 ROC，造成 PLA 不對稱過度損耗），
+        已移除。Unit 層退化為兵力帳本，由 _sync_ground_step 把節點圖的雙方傷亡寫回。
+        此處僅保留節點圖管不到的「砲兵跨層支援」。
+        """
         # ROC 砲兵射擊（使用細緻 sub-region 鄰接圖，精確計算射程覆蓋）
         for roc_arty in [u for u in self.roc_units
                          if u.unit_type == UnitType.ARTILLERY and u.is_combat_effective]:
@@ -1202,6 +1246,143 @@ class SimulationEngine:
                 self.combat_log.append(_rd)
                 self._turn_combat_log.append(_rd)
             self._consume_ammo(roc_arty)
+
+    # ── Ground Combat Bridge ──────────────────────────────────────────────
+
+    def _get_ground_doctrine(self) -> str:
+        """把 PLA 戰略對應到地面推進 doctrine。"""
+        strategy = getattr(getattr(self.scenario, "pla_initial", None), "strategy", "")
+        val = strategy.value if hasattr(strategy, "value") else str(strategy)
+        return {
+            "DECAPITATION": "CAPITAL_RUSH",
+            "LIGHTNING":    "CAPITAL_RUSH",
+            "BLOCKADE":     "BROAD_FRONT",
+            "COMBINED":     "BROAD_FRONT",
+        }.get(val, "BROAD_FRONT")
+
+    def _ensure_ground_engine(self) -> bool:
+        """首次有 ESTABLISHED 地面部隊時，初始化 GroundCombatEngine（只做一次）。"""
+        if self._ground_engine is not None:
+            return True
+
+        _ground_types = (UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS,
+                         UnitType.ARTILLERY, UnitType.ROCKET_ARTILLERY)
+        established = [u for u in self.pla_units
+                       if u.landing_phase == LandingPhase.ESTABLISHED
+                       and u.unit_type in _ground_types and u.is_active]
+        if not established:
+            return False
+
+        from backend.core.ground_combat import GroundCombatEngine
+
+        # PLA unit.region（NORTH/SOUTH/EAST/CENTRAL）→ 地面引擎灘頭節點 ID
+        _REGION_TO_BEACHES: dict[str, list[str]] = {
+            "NORTH":   ["BEACH_JINSHAN", "BEACH_BALI_TAMSUI", "BEACH_TAOYUAN"],
+            "CENTRAL": ["BEACH_TAOYUAN", "BEACH_HSINCHU", "BEACH_TAICHUNG"],
+            "SOUTH":   ["BEACH_TAINAN", "BEACH_JIALUTANG", "BEACH_HENGCHUN"],
+            "EAST":    ["BEACH_YILAN_ZHUANGWEI", "BEACH_QIXINGTAN"],
+        }
+        raw_regions = {u.region for u in established}
+        beach_set: set[str] = set()
+        for r in raw_regions:
+            mapped = _REGION_TO_BEACHES.get(r)
+            if mapped:
+                beach_set.update(mapped)
+            else:
+                beach_set.add(r)  # fallback：直接當節點 ID 使用
+        beaches = list(beach_set)
+
+        scale = self._ground_str_scale
+        total_atk = sum(u.effective_strength for u in established) * scale
+        # 每個灘頭分配等份兵力（total_atk 是全體）
+        per_beach_atk = total_atk / max(len(beaches), 1)
+
+        roc_ground = [u for u in self.roc_units
+                      if u.unit_type in (UnitType.GROUND, UnitType.ARMORED) and u.is_active]
+        roc_str = sum(u.effective_strength for u in roc_ground)
+        # defender_strength_mult 以 ROC 地面殘餘戰力換算（1.0 = 歷史水準基線）
+        def_mult = max(0.3, min(2.0, roc_str))
+
+        scenario_dict = {
+            "advance_doctrine":          self._get_ground_doctrine(),
+            "landing_beaches":           beaches,
+            "initial_landing_strength":  per_beach_atk,
+            "defender_strength_mult":    def_mult,
+            "reinforcement_rate":        5.0,
+            "ground_max_turns":          self.max_turns,
+        }
+        self._ground_engine = GroundCombatEngine(scenario_dict, seed=self.seed + 1)
+        return True
+
+    def _sync_ground_step(self):
+        """地面推進 phase 後呼叫：驅動地面戰引擎一回合，把結果寫入 GameState。"""
+        if not self._ensure_ground_engine():
+            return
+
+        step = self._ground_engine.step()
+
+        # 節點圖的地面戰役勝負（灘頭降級後由此判定地面勝負；None 表示尚未分曉）
+        self._ground_victory = step.get("victory")
+
+        # ── GameState 更新 ────────────────────────────────────────────────
+        self._game_state.node_controls     = step["node_controls"]
+        self._game_state.node_supply_status = {
+            nid: info["atk_supplied"]
+            for nid, info in step["node_supply"].items()
+        }
+        self._game_state.ground_events = step["new_events"]
+
+        # ── 把節點圖的雙方傷亡（每回合增量）反映回 Unit strength ──────────────
+        # 節點圖回傳累計傷亡，取增量避免每回合重複套用（複利重扣）。
+        # 相對損失比例 = 增量 /（該方節點總戰力 + 增量），與 scale 無關，攻守通用。
+        _ground_types = (UnitType.GROUND, UnitType.ARMORED, UnitType.AMPHIBIOUS,
+                         UnitType.ARTILLERY, UnitType.ROCKET_ARTILLERY)
+
+        def _loss_ratio(delta: float, node_total: float) -> float:
+            base = node_total + delta
+            if base <= 0 or delta <= 0:
+                return 0.0
+            return min(0.30, delta / base)
+
+        # 攻方（PLA 島上）
+        atk_cas = step.get("attacker_casualties", 0.0)
+        atk_delta = max(0.0, atk_cas - self._prev_ground_atk_cas)
+        self._prev_ground_atk_cas = atk_cas
+        pla_island = [u for u in self.pla_units
+                      if u.landing_phase == LandingPhase.ESTABLISHED
+                      and u.unit_type in _ground_types and u.is_active]
+        if pla_island:
+            ratio = _loss_ratio(atk_delta, step.get("attacker_strength_total", 0.0))
+            if ratio > 0:
+                for u in pla_island:
+                    u.strength = max(0.05, u.strength * (1.0 - ratio))
+
+        # 守方（ROC 地面）—— 雙重解算修正前漏扣，現由節點圖唯一權威寫回
+        def_cas = step.get("defender_casualties", 0.0)
+        def_delta = max(0.0, def_cas - self._prev_ground_def_cas)
+        self._prev_ground_def_cas = def_cas
+        roc_ground = [u for u in self.roc_units
+                      if u.unit_type in (UnitType.GROUND, UnitType.ARMORED) and u.is_active]
+        if roc_ground:
+            ratio = _loss_ratio(def_delta, step.get("defender_strength_total", 0.0))
+            if ratio > 0:
+                for u in roc_ground:
+                    u.strength = max(0.05, u.strength * (1.0 - ratio))
+
+        # ── 更新 GameState 戰力快照 ───────────────────────────────────────
+        self._game_state.pla_island_strength = sum(
+            u.effective_strength for u in self.pla_units
+            if u.landing_phase == LandingPhase.ESTABLISHED
+            and u.unit_type in _ground_types and u.is_active
+        )
+        self._game_state.roc_total_strength = sum(
+            u.effective_strength for u in self.roc_units if u.is_active
+        )
+        self._game_state.intel_quality = getattr(self.intel, "roc_quality", 1.0)
+        self._game_state.day  = self.day
+        self._game_state.turn = self.turn
+
+    # ── End Ground Combat Bridge ──────────────────────────────────────────
 
     def _execute_retreat_phase(self, context: dict):
         """地面戰後撤退判斷：戰力或士氣低於閾值的部隊有機率離開戰場。
@@ -1578,33 +1759,32 @@ class SimulationEngine:
             if roc_total_str < threshold:
                 return {"outcome": "PLA_WIN", "reason": "ROC 兵力殲滅"}
 
-        # ── 2. 首都淪陷（capital_fall）——比一般灘頭更嚴重，優先判定 ──────────
-        cf = conditions.get("capital_fall", {})
-        if cf.get("enabled", True):
-            capital_region = cf.get("capital_region", "NORTH")
-            min_str = cf.get("min_strength", 1.20)
-            min_units_cf = cf.get("min_units", 2)
-            min_days_cf = cf.get("min_days", 5)
-            pla_capital = [u for u in pla_island if u.region == capital_region]
-            pla_capital_str = sum(u.effective_strength for u in pla_capital)
-            if (self.day >= min_days_cf
-                    and len(pla_capital) >= min_units_cf
-                    and pla_capital_str >= min_str):
-                return {"outcome": "PLA_WIN",
-                        "reason": f"首都區域（{capital_region}）淪陷，PLA {len(pla_capital)} 個旅，戰力 {pla_capital_str:.2f}"}
+        # ── 2. 地面戰役勝負：由節點圖（持續地面戰）判定 ─────────────────────
+        # 【灘頭降級】原本「首都淪陷(day5, 旅在NORTH)」「灘頭建立(day7)」是登陸即勝捷徑，
+        # 會在持續地面戰開打前就終結戰役（專家審視最大偏差來源）。改由 GroundCombatEngine
+        # 實質產出判定：攻方須真正打穿節點圖、攻佔台北節點 / 控制過半關鍵節點。
+        gv = self._ground_victory
+        if gv == "ATTACKER_CAPITAL":
+            label = getattr(self._ground_engine, "victory_label", "首都淪陷")
+            return {"outcome": "PLA_WIN", "reason": f"持續地面戰：PLA 攻佔首都節點（{label}）"}
+        if gv == "ATTACKER_MAJOR":
+            return {"outcome": "PLA_WIN", "reason": "持續地面戰：PLA 控制過半關鍵節點，實質勝利"}
+        if gv == "DEFENDER_VICTORY":
+            return {"outcome": "ROC_WIN", "reason": "持續地面戰：PLA 島上部隊瓦解，ROC 守住"}
 
-        # ── 3. 灘頭建立（beachhead_secured）────────────────────────────────
-        # PLA 在島上站穩腳跟（首都以外地區亦可）
+        # ── 3. 灘頭建立 → 降級為「戰役階段轉換事件」（不再即勝）───────────────
+        # 達標只代表進入持續地面戰役段，勝負交由上方節點圖判定。
         bh = conditions.get("beachhead_secured", {})
-        if bh.get("enabled", True):
-            min_units = bh.get("min_units", 3)
-            min_strength = bh.get("min_strength", 1.50)
-            min_days_bh = bh.get("min_days", 7)
-            if (self.day >= min_days_bh
-                    and pla_island_count >= min_units
-                    and pla_island_str >= min_strength):
-                return {"outcome": "PLA_WIN",
-                        "reason": f"PLA 灘頭建立（{pla_island_count} 個旅，戰力 {pla_island_str:.2f}）"}
+        if (bh.get("enabled", True) and not self._beachhead_phase_announced
+                and self.day >= bh.get("min_days", 7)
+                and pla_island_count >= bh.get("min_units", 3)
+                and pla_island_str >= bh.get("min_strength", 1.50)):
+            self._beachhead_phase_announced = True
+            self.events.append({
+                "turn": self.turn, "type": "PHASE_CHANGE",
+                "message": (f"PLA 灘頭建立完成（{pla_island_count} 旅，戰力 {pla_island_str:.2f}），"
+                            f"進入持續地面戰役段")
+            })
 
         # ── 4. ROC 士氣崩潰（morale_collapse）──────────────────────────────
         mc = conditions.get("morale_collapse", {})
@@ -1704,7 +1884,20 @@ class SimulationEngine:
                 return {"outcome": "STALEMATE",
                         "reason": f"南北對峙（PLA 北部戰力 {pla_north_str:.2f}，ROC 南部殘存 {roc_south_str:.2f}）"}
 
-        # ── 8. 雙方消耗後談判停火（stalemate）──────────────────────────────
+        # ── 8. 國際停火（international_ceasefire）────────────────────────
+        # 聯合國停火壓力事件已觸發 → 自動判定停火，優先於一般談判停火
+        ic = conditions.get("international_ceasefire", {})
+        if ic.get("enabled", True):
+            required_event = ic.get("required_event", "EVT_UN_CEASEFIRE")
+            min_days_ic = ic.get("min_days", 28)
+            if (self.day >= min_days_ic
+                    and required_event in self.event_engine.triggered_ids):
+                return {
+                    "outcome": "INTERNATIONAL_CEASEFIRE",
+                    "reason": f"聯合國停火壓力（第 {self.day} 天），第三方斡旋停火協議達成",
+                }
+
+        # ── 9. 雙方消耗後談判停火（stalemate）──────────────────────────────
         # 雙方彈藥均趨近耗盡，戰線膠著，觸發談判停火
         st = conditions.get("stalemate", {})
         if st.get("enabled", True):
@@ -2207,7 +2400,15 @@ class SimulationEngine:
         roc_alive = [u for u in self.roc_units if u.is_active]
         pla_alive = [u for u in self.pla_units if u.is_active]
 
-        return {
+        # 地面戰引擎最終結果（若曾初始化）
+        # finalize() 先依主模擬 outcome 調整節點，再取快照，確保敘事一致
+        if self._ground_engine is not None:
+            self._ground_engine.finalize(outcome["outcome"])
+            ground_result = self._ground_engine._build_result()
+        else:
+            ground_result = None
+
+        result = {
             "scenario_id": self.scenario.scenario_id,
             "random_seed": self.seed,
             "outcome": outcome["outcome"],
@@ -2228,3 +2429,374 @@ class SimulationEngine:
             "event_log": self.event_engine.event_log,
             "turn_snapshots": self.turn_snapshots,
         }
+
+        if ground_result is not None:
+            result["ground_combat"] = {
+                "outcome":      ground_result["outcome"],
+                "grade":        ground_result["grade"],
+                "main_outcome": ground_result["main_outcome"],
+                "territory":    ground_result["territory"],
+                "objectives":   ground_result["objectives"],
+                "casualties":   ground_result["casualties"],
+                "key_events":   ground_result["key_events"],
+                "node_states":  ground_result["node_states"],
+                "turn_snapshots": ground_result["turn_snapshots"],
+            }
+
+        return result
+
+    # ── RL Interface ────────────────────────────────────────────────────────
+
+    # 15 個 PLA 作戰決策定義
+    PLA_ACTIONS: dict = {
+        0:  {"name": "優先打防空單位",    "priority_type": "AIR_DEFENSE"},
+        1:  {"name": "優先打海軍艦隊",    "priority_type": "NAVAL"},
+        2:  {"name": "優先打裝甲旅",      "priority_type": "ARMORED"},
+        3:  {"name": "優先打砲兵",        "priority_type": "ARTILLERY"},
+        4:  {"name": "分散攻擊全部",      "priority_type": "SPREAD"},
+        5:  {"name": "正常節奏登陸",      "landing_speed": 1.0},
+        6:  {"name": "加速強行登陸",      "landing_speed": 1.5},
+        7:  {"name": "放慢登陸節奏",      "landing_speed": 0.5},
+        8:  {"name": "突破北部灘頭",      "landing_region": "NORTH"},
+        9:  {"name": "突破南部灘頭",      "landing_region": "SOUTH"},
+        10: {"name": "受損單位後撤保存",  "retreat_damaged": True},
+        11: {"name": "飽和攻擊單一目標",  "concentrate_fire": True},
+        12: {"name": "壓制ROC後勤地面",   "priority_type": "GROUND"},
+        13: {"name": "潛艦封鎖切斷增援",  "priority_type": "NAVAL"},
+        14: {"name": "佯攻北部主攻南部",  "landing_region": "SOUTH", "priority_type": "ARMORED"},
+    }
+
+    def _apply_pla_action(self, action_id: int) -> None:
+        """將 RL action 轉換為本回合的 PLA 行為旗標。每回合開頭呼叫。"""
+        # 重置旗標
+        self._pla_rl_priority = None
+        self._pla_rl_concentrate_fire = False
+        self._pla_rl_retreat_damaged = False
+        self._pla_rl_landing_speed = 1.0
+        self._pla_rl_landing_region = None
+
+        action = self.PLA_ACTIONS.get(action_id, {})
+        if "priority_type" in action:
+            self._pla_rl_priority = action["priority_type"]
+        if action.get("concentrate_fire"):
+            self._pla_rl_concentrate_fire = True
+        if action.get("retreat_damaged"):
+            self._pla_rl_retreat_damaged = True
+        if "landing_speed" in action:
+            self._pla_rl_landing_speed = action["landing_speed"]
+        if "landing_region" in action:
+            self._pla_rl_landing_region = action["landing_region"]
+
+    def _get_observation(self) -> dict:
+        """回傳目前戰場狀態作為 RL 觀測向量（dict 形式）。"""
+        def _str_by_type(units, *types):
+            return sum(u.strength for u in units
+                       if u.unit_type in types and u.is_active)
+
+        roc_alive = [u for u in self.roc_units if u.is_active]
+        pla_alive  = [u for u in self.pla_units  if u.is_active]
+
+        pla_transports = [u for u in pla_alive
+                          if u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO)]
+        pla_ammo_avg = (sum(u.ammo for u in pla_alive) / len(pla_alive)) if pla_alive else 0.0
+
+        # 地面戰節點摘要（僅在引擎初始化後才有意義）
+        nc = self._game_state.node_controls  # {node_id: "ATTACKER"|"DEFENDER"|"NEUTRAL"}
+        ns = self._game_state.node_supply_status  # {node_id: bool (atk_supplied)}
+        if nc:
+            total_nodes = len(nc)
+            atk_nodes   = sum(1 for v in nc.values() if v == "ATTACKER")
+            pla_node_pct = atk_nodes / total_nodes
+            # 首都節點（台灣情境預設）是否淪陷
+            capital_node = (self._ground_engine.victory_node
+                            if self._ground_engine is not None else "NORTH_TAIPEI_BASIN")
+            capital_captured = 1.0 if nc.get(capital_node) == "ATTACKER" else 0.0
+            # 補給切斷節點比率（atk 佔領但 atk_supplied=False）
+            supply_cut = sum(
+                1 for nid, ctrl in nc.items()
+                if ctrl == "ATTACKER" and not ns.get(nid, True)
+            )
+            supply_cut_ratio = supply_cut / max(atk_nodes, 1)
+        else:
+            pla_node_pct    = 0.0
+            capital_captured = 0.0
+            supply_cut_ratio = 0.0
+
+        return {
+            "turn":                 self.turn,
+            "day":                  self.day,
+            "roc_air_defense":      _str_by_type(roc_alive, UnitType.AIR_DEFENSE),
+            "roc_naval":            _str_by_type(roc_alive, UnitType.NAVAL, UnitType.SUBMARINE),
+            "roc_ground":           _str_by_type(roc_alive, UnitType.GROUND, UnitType.ARMORED),
+            "roc_artillery":        _str_by_type(roc_alive, UnitType.ARTILLERY),
+            "pla_naval_count":      len([u for u in pla_alive
+                                         if u.unit_type in (UnitType.NAVAL, UnitType.NAVAL_STRIKE,
+                                                            UnitType.CARRIER_GROUP)]),
+            "pla_transport_count":  len(pla_transports),
+            "beachhead":            1.0 if self._pla_had_beachhead else 0.0,
+            "pla_ammo_avg":         round(pla_ammo_avg, 3),
+            # 地面戰節點摘要（原 10 個觀測 + 4 個新增）
+            "pla_node_pct":         round(pla_node_pct, 3),
+            "capital_captured":     capital_captured,
+            "supply_cut_ratio":     round(supply_cut_ratio, 3),
+            "pla_island_strength":  round(self._game_state.pla_island_strength, 3),
+        }
+
+    def _calculate_pla_reward(self, outcome: Optional[dict]) -> float:
+        """計算本回合 PLA agent 的 reward。"""
+        reward = 0.05  # 每回合存活基礎分
+
+        roc_alive  = [u for u in self.roc_units if u.is_active]
+        pla_alive  = [u for u in self.pla_units  if u.is_active]
+        cur_roc_str = sum(u.strength for u in roc_alive)
+        cur_pla_str = sum(u.strength for u in pla_alive)
+
+        # ROC 戰力下降 → PLA 得分
+        reward += max(0.0, self._prev_roc_strength - cur_roc_str) * 1.5
+        # PLA 戰力下降 → 扣分
+        reward -= max(0.0, self._prev_pla_strength - cur_pla_str) * 1.0
+        # 灘頭建立加分
+        if self._pla_had_beachhead:
+            reward += 0.3
+
+        # 更新前一回合快照
+        self._prev_roc_strength = cur_roc_str
+        self._prev_pla_strength = cur_pla_str
+
+        # 終局分
+        if outcome:
+            if "PLA" in outcome.get("outcome", ""):
+                reward += 10.0
+            elif "ROC" in outcome.get("outcome", ""):
+                reward -= 5.0
+
+        return round(reward, 4)
+
+    def step(self, action_id: int) -> tuple[dict, float, bool, dict]:
+        """RL step 介面：施加 PLA action → 執行一個回合 → 回傳 (obs, reward, done, info)。
+        run() 完全不受影響，step() 僅供 RL 訓練使用。
+        """
+        if self.turn == 0:
+            # 首次 step 初始化前一回合快照
+            self._prev_roc_strength = sum(u.strength for u in self.roc_units if u.is_active)
+            self._prev_pla_strength = sum(u.strength for u in self.pla_units  if u.is_active)
+
+        if self.turn >= self.max_turns:
+            obs = self._get_observation()
+            return obs, 0.0, True, {"outcome": "MAX_TURNS"}
+
+        # 施加 RL 決策
+        self._apply_pla_action(action_id)
+
+        # 執行一個回合
+        self.turn += 1
+        self.day = (self.turn - 1) // self.turns_per_day + 1
+        self.units_in_combat_this_turn.clear()
+        self._execute_turn()
+        self.turn_snapshots.append(self._snapshot_turn())
+
+        outcome = self._check_outcome()
+        done = outcome is not None
+
+        reward = self._calculate_pla_reward(outcome)
+        obs    = self._get_observation()
+        info   = {"outcome": outcome["outcome"] if outcome else None,
+                  "day": self.day, "action_name": self.PLA_ACTIONS.get(action_id, {}).get("name", "")}
+
+        if done:
+            self.events.append({
+                "turn": self.turn, "type": "END",
+                "message": f"RL 模擬結束: {outcome['outcome']} - {outcome['reason']}"
+            })
+
+        return obs, reward, done, info
+
+    # ── ROC RL Interface ─────────────────────────────────────────────────────
+
+    # 15 個 ROC 作戰決策定義
+    ROC_ACTIONS: dict = {
+        0:  {"name": "優先打PLA運輸艦隊",    "priority_type": "TRANSPORT"},
+        1:  {"name": "優先打PLA兩棲突擊部隊", "priority_type": "AMPHIBIOUS"},
+        2:  {"name": "優先打PLA水面打擊群",   "priority_type": "NAVAL_STRIKE"},
+        3:  {"name": "優先打PLA飛彈火箭砲",   "priority_type": "MISSILE"},
+        4:  {"name": "分散攻擊全部目標",      "priority_type": "SPREAD"},
+        5:  {"name": "裝甲旅北移增援",        "armor_region": "NORTH"},
+        6:  {"name": "裝甲旅南移增援",        "armor_region": "SOUTH"},
+        7:  {"name": "裝甲旅中部待命",        "armor_region": "CENTRAL"},
+        8:  {"name": "收縮防線保存戰力",      "conservative": True},
+        9:  {"name": "海軍主動出擊攔截",      "naval_aggressive": True},
+        10: {"name": "海軍保守防禦不出港",    "naval_aggressive": False},
+        11: {"name": "潛艦優先獵殺運輸艦",    "priority_type": "TRANSPORT", "sub_focus": True},
+        12: {"name": "防空雷達全開主動攔截",   "ad_active": True},
+        13: {"name": "防空靜默保存等待",      "ad_active": False},
+        14: {"name": "緊急補給低戰力單位",    "resupply": True},
+    }
+
+    def _apply_roc_action(self, action_id: int) -> None:
+        """將 RL action 轉換為本回合的 ROC 行為旗標。每回合開頭呼叫。"""
+        # 重置旗標
+        self._roc_rl_priority = None
+        self._roc_rl_naval_aggressive = True
+        self._roc_rl_ad_active = True
+        self._roc_rl_armor_region = None
+        self._roc_rl_resupply = False
+
+        action = self.ROC_ACTIONS.get(action_id, {})
+        if "priority_type" in action:
+            self._roc_rl_priority = action["priority_type"]
+        if "armor_region" in action:
+            self._roc_rl_armor_region = action["armor_region"]
+        if "naval_aggressive" in action:
+            self._roc_rl_naval_aggressive = action["naval_aggressive"]
+        if "ad_active" in action:
+            self._roc_rl_ad_active = action["ad_active"]
+        if action.get("resupply"):
+            self._roc_rl_resupply = True
+        # 收縮防線：關閉主動出擊，防空靜默
+        if action.get("conservative"):
+            self._roc_rl_naval_aggressive = False
+            self._roc_rl_ad_active = False
+
+    def _calculate_roc_reward(self, outcome: Optional[dict]) -> float:
+        """計算本回合 ROC agent 的 reward（防禦方視角）。
+
+        Reward 結構：
+          +0.05  每回合存活基礎分（鼓勵撐久）
+          +1.5   × PLA 總戰力下降量（造成傷害）
+          +0.5   × PLA 運輸/兩棲單位被消滅數（優先截殺高價值目標）
+          -1.0   × ROC 總戰力下降量（降低自身損傷）
+          -0.3   灘頭已建立（每回合扣，鼓勵阻止登陸）
+          +10.0  ROC 勝利終局獎勵
+          -5.0   PLA 勝利終局懲罰
+        """
+        reward = 0.05  # 每回合存活基礎分
+
+        roc_alive  = [u for u in self.roc_units if u.is_active]
+        pla_alive  = [u for u in self.pla_units  if u.is_active]
+        cur_roc_str = sum(u.strength for u in roc_alive)
+        cur_pla_str = sum(u.strength for u in pla_alive)
+
+        # PLA 戰力下降 → ROC 得分
+        reward += max(0.0, self._prev_pla_strength - cur_pla_str) * 1.5
+        # ROC 戰力下降 → 扣分
+        reward -= max(0.0, self._prev_roc_strength - cur_roc_str) * 1.0
+
+        # 高價值目標擊毀加分（運輸艦/兩棲部隊）
+        pla_high_value_destroyed = sum(
+            1 for u in self.pla_units
+            if not u.is_active
+            and u.unit_type in (UnitType.TRANSPORT_HEAVY, UnitType.TRANSPORT_RORO, UnitType.AMPHIBIOUS)
+        )
+        # 只在新增毀滅時加分（用 prev 快照避免重複計）
+        prev_hv = getattr(self, "_prev_pla_hv_destroyed", 0)
+        new_hv  = max(0, pla_high_value_destroyed - prev_hv)
+        reward += new_hv * 0.5
+        self._prev_pla_hv_destroyed = pla_high_value_destroyed
+
+        # 灘頭已建立 → 每回合扣分（鼓勵阻止登陸）
+        if self._pla_had_beachhead:
+            reward -= 0.3
+
+        # 更新前一回合快照
+        self._prev_roc_strength = cur_roc_str
+        self._prev_pla_strength = cur_pla_str
+
+        # 終局分
+        if outcome:
+            if "ROC" in outcome.get("outcome", ""):
+                reward += 10.0
+            elif "PLA" in outcome.get("outcome", ""):
+                reward -= 5.0
+
+        return round(reward, 4)
+
+    def step_roc(self, action_id: int) -> tuple[dict, float, bool, dict]:
+        """ROC RL step：施加 ROC action → PLA 照規則 → 執行一回合 → (obs, reward, done, info)。"""
+        if self.turn == 0:
+            self._prev_roc_strength = sum(u.strength for u in self.roc_units if u.is_active)
+            self._prev_pla_strength = sum(u.strength for u in self.pla_units  if u.is_active)
+
+        if self.turn >= self.max_turns:
+            obs = self._get_observation()
+            return obs, 0.0, True, {"outcome": "MAX_TURNS"}
+
+        # 施加 ROC 決策（PLA 不設定，走原本規則）
+        self._apply_roc_action(action_id)
+
+        # 執行一個回合
+        self.turn += 1
+        self.day = (self.turn - 1) // self.turns_per_day + 1
+        self.units_in_combat_this_turn.clear()
+        self._execute_turn()
+        self.turn_snapshots.append(self._snapshot_turn())
+
+        outcome = self._check_outcome()
+        done    = outcome is not None
+
+        reward = self._calculate_roc_reward(outcome)
+        obs    = self._get_observation()
+        info   = {"outcome": outcome["outcome"] if outcome else None,
+                  "day": self.day,
+                  "action_name": self.ROC_ACTIONS.get(action_id, {}).get("name", "")}
+
+        if done:
+            self.events.append({
+                "turn": self.turn, "type": "END",
+                "message": f"ROC RL 模擬結束: {outcome['outcome']} - {outcome['reason']}"
+            })
+
+        return obs, reward, done, info
+
+    # ── Iterated Best Response Interface ─────────────────────────────────────
+
+    def step_both(
+        self,
+        pla_action_id: int,
+        roc_action_id: int,
+    ) -> tuple[dict, float, float, bool, dict]:
+        """雙方同時使用 RL action 的 step。
+
+        用於交替訓練（Iterated Best Response）模式：
+        - 凍結方呼叫 greedy policy → 傳入對應 action_id
+        - 訓練方呼叫 sample policy → 傳入 action_id
+
+        回傳：(obs, pla_reward, roc_reward, done, info)
+        """
+        if self.turn == 0:
+            self._prev_roc_strength = sum(u.strength for u in self.roc_units if u.is_active)
+            self._prev_pla_strength = sum(u.strength for u in self.pla_units  if u.is_active)
+
+        if self.turn >= self.max_turns:
+            obs = self._get_observation()
+            return obs, 0.0, 0.0, True, {"outcome": "MAX_TURNS"}
+
+        # 雙方同時施加 RL 決策
+        self._apply_pla_action(pla_action_id)
+        self._apply_roc_action(roc_action_id)
+
+        # 執行一個回合
+        self.turn += 1
+        self.day = (self.turn - 1) // self.turns_per_day + 1
+        self.units_in_combat_this_turn.clear()
+        self._execute_turn()
+        self.turn_snapshots.append(self._snapshot_turn())
+
+        outcome    = self._check_outcome()
+        done       = outcome is not None
+        pla_reward = self._calculate_pla_reward(outcome)
+        roc_reward = self._calculate_roc_reward(outcome)
+        obs        = self._get_observation()
+        info       = {
+            "outcome":          outcome["outcome"] if outcome else None,
+            "day":              self.day,
+            "pla_action_name":  self.PLA_ACTIONS.get(pla_action_id, {}).get("name", ""),
+            "roc_action_name":  self.ROC_ACTIONS.get(roc_action_id, {}).get("name", ""),
+        }
+
+        if done:
+            self.events.append({
+                "turn": self.turn, "type": "END",
+                "message": f"IBR 模擬結束: {outcome['outcome']} - {outcome['reason']}"
+            })
+
+        return obs, pla_reward, roc_reward, done, info

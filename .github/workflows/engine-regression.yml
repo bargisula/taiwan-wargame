@@ -1,0 +1,35 @@
+name: Engine Regression
+
+# 台海引擎極端案例回歸（路 B：方向性 + 單調性 + 戰略勝利路徑）
+# 每次改動引擎核心 / 戰鬥設定 / 回歸測試即自動跑，守住引擎可信度地基。
+on:
+  push:
+    paths:
+      - 'backend/core/**'
+      - 'backend/config/**'
+      - 'backend/data/models/**'
+      - 'backend/tests/test_engine_regression.py'
+      - '.github/workflows/engine-regression.yml'
+  pull_request:
+    paths:
+      - 'backend/core/**'
+      - 'backend/config/**'
+      - 'backend/data/models/**'
+      - 'backend/tests/test_engine_regression.py'
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run engine regression
+        env:
+          REGRESSION_SEEDS: '12'   # CI 用較少 seed 換取速度；本機可調高
+          PYTHONIOENCODING: 'utf-8'
+        run: python -m pytest backend/tests/test_engine_regression.py -v

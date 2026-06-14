@@ -60,8 +60,40 @@ export default function V2StrategyCompare() {
       <div>
         <h1 className="text-xl font-bold">戰略對比</h1>
         <p className="text-sm text-[var(--color-text-muted)] mt-1">
-          同一基線下跑各 PLA 戰略，看結局怎麼分化——封鎖靠能源贏、飛彈逼不出決定、兩棲卡僵局。
+          同一基線下跑各 PLA 戰略，看結局怎麼分化。
         </p>
+      </div>
+
+      {/* 說明：這頁在比什麼 */}
+      <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg space-y-3">
+        <h2 className="text-sm font-bold text-emerald-400">這頁在比什麼？</h2>
+        <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+          固定<strong>同一組初始條件</strong>（示範基線：弱 ROC、無美援、PLA 高奇襲），
+          <strong className="text-[var(--color-text)]">只改變 PLA 的「戰略」</strong>這一個變數，每個戰略各跑多次蒙地卡羅模擬，
+          比較它們的結局分布。<strong className="text-[var(--color-text)]">同樣的開局，不同戰略走出不同結果</strong>——
+          這就是引擎「戰略分化」的證據（也是這工具的核心問題：哪種打法對 PLA 最有效）。
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {[
+            ['封鎖', '海空封鎖、不登陸，切斷台灣對外能源', '勝利路徑：能源耗盡 → 政府談判'],
+            ['飛彈脅迫', '純飛彈/火力打擊，不登陸', '勝利路徑：癱瘓抵抗意志（難）'],
+            ['兩棲突擊', '登陸搶灘、向內陸推進', '勝利路徑：攻佔台北 / 控制全島'],
+            ['混合作戰', '封鎖 + 登陸並行', '勝利路徑：兩者綜合'],
+          ].map(([name, what, path]) => (
+            <div key={name} className="text-xs border border-[var(--color-border)] rounded p-2">
+              <span className="font-bold">{name}</span>
+              <span className="text-[var(--color-text-muted)]">　{what}</span>
+              <div className="text-[11px] text-amber-400/90 mt-0.5">{path}</div>
+            </div>
+          ))}
+        </div>
+        <div className="text-[11px] text-[var(--color-text-muted)] border-t border-[var(--color-border)] pt-2">
+          <strong>怎麼看：</strong>每條長條 = 該戰略各種結局的占比
+          （<span className="text-red-400">紅</span>＝PLA 達成勝利路徑、
+          <span className="text-emerald-400">綠</span>＝ROC 守住、
+          <span className="text-slate-400">灰</span>＝僵局）；
+          右側數字 = PLA 勝率 / ROC 守住率 / 平均持續天數。長條越紅代表該戰略對 PLA 越有效。
+        </div>
       </div>
 
       {/* 控制列 */}

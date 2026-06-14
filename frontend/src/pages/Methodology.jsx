@@ -133,10 +133,16 @@ export default function MethodologyPage() {
     <div className="max-w-4xl mx-auto px-4 py-6">
       <h2 className="text-lg font-bold mb-1">模擬方法論</h2>
       <P>
-        本頁完整說明系統架構、所有可設定參數的定義與效果，以及戰鬥引擎的數學模型。
-        <span className="ml-2 text-orange-400 font-semibold">v2.0</span>
-        <span className="text-[var(--color-text-muted)] text-xs ml-1">— 新增：颱風動態路徑 ★、斬首行動、封鎖能源系統、核武選項 ☢</span>
+        本頁說明系統架構、可設定參數的定義與效果，以及戰鬥引擎的數學模型。
+        <span className="ml-2 text-emerald-400 font-semibold">v3.5</span>
+        <span className="text-[var(--color-text-muted)] text-xs ml-1">— 引擎可信度地基：戰略閘 phase、地面戰單一權威解算、灘頭降級、封鎖能源勝利路徑</span>
       </P>
+      <div className="border border-emerald-800 bg-emerald-950/30 rounded-lg px-4 py-3 mb-4 text-xs text-emerald-300">
+        <strong>實作現況（2026-06）：</strong> PLA <strong>戰略</strong>決定每回合跑哪些作戰相位、以及戰役視窗長度——封鎖／飛彈脅迫／斬首<strong>不登陸</strong>，封鎖跑 120 天長視窗，兩棲才啟動登陸與地面戰。地面戰由<strong>節點圖唯一權威解算</strong>（不再 Unit 層 + 節點圖雙重扣血）；灘頭達標<strong>降級為階段轉換</strong>，勝負改由持續地面戰（節點圖攻佔台北 / 控制過半節點）判定；封鎖經由能源耗盡走 <Code>economic_surrender</Code> 勝利。以上行為均有回歸測試守護（<Code>backend/tests/test_engine_regression.py</Code>，11 條斷言）。
+      </div>
+      <Warn>
+        <strong className="text-orange-400">規劃中、引擎尚未實作：</strong> 動態 <strong>Campaign Phase 狀態機</strong>（每回合 BLITZ→BLOCKADE… 自動推進、逐相位啟停與修正係數）與 <strong>Strategy Decision Engine</strong>（9 條 pivot 規則依戰場指標動態切換戰略）目前是<strong>設計稿</strong>，引擎以上方「戰略閘 phase」的輕量版替代。下方第 2 節的步驟 0a／15、以及第 3f／3g 節標示為「規劃」的內容屬此類，<strong>非現行引擎行為</strong>。
+      </Warn>
 
       {/* ── 1. 系統架構 ── */}
       <Section title="1. 系統架構">
@@ -156,27 +162,29 @@ export default function MethodologyPage() {
       </Section>
 
       {/* ── 2. 時間結構 ── */}
-      <Section title="2. 時間結構">
-        <P>1 天 = 3 回合，最大模擬 30 天 = 90 回合。每個回合依序執行 13 個階段：</P>
+      <Section title="2. 時間結構與每回合執行迴圈">
+        <P>1 天 = 2 回合（<Code>combat_config.simulation.turns_per_day</Code>）。最大模擬天數<strong>依戰略而定</strong>：兩棲／飛彈脅迫／斬首 30–45 天、混合 90 天、封鎖 120 天。每回合依序執行下列相位，帶 ★ 的登陸／地面相位<strong>僅在會登陸的戰略（兩棲、混合）執行</strong>，封鎖／飛彈脅迫／斬首整段跳過：</P>
         <Table
-          headers={['順序', '階段', '說明']}
+          headers={['步驟', '名稱', '說明', '登陸戰略限定']}
           rows={[
-            ['0', <>颱風路徑移動 <NewBadge /></>, '動態颱風沿路徑推進，Haversine 計算各地區影響係數'],
-            ['1', '天氣判定', '依機率轉變天氣狀態；颱風路徑啟用時跳過隨機颱風機制'],
-            ['2', '國際介入', '檢查美日是否到達設定介入天數，觸發支援效果'],
-            ['3', <>事件引擎 <NewBadge /></>, '解析本回合隨機事件，更新 ActiveEffect 並重建 context'],
-            ['4', '飛彈前置打擊', 'PLA 飛彈部隊攻擊台灣防空 / 雷達 / 機場設施'],
-            ['5', '空降投送', 'PLA 空降旅傘降，ROC 防空攔截'],
-            ['6', '空戰', 'ROC 防空攔截 + PLA 空對地打擊'],
-            ['7', '海上交戰', '雙向海戰（ROC 海軍 / 潛艦 / 岸置飛彈 vs PLA 艦隊）+ 艦砲對陸支援'],
-            ['8', '兩棲登陸', '灘頭戰鬥三階段（AT_SEA → BEACH → CONSOLIDATING）'],
-            ['9', '地面戰鬥', '雙方消耗戰 + 砲兵覆蓋 + 空對地支援'],
-            ['10', '後勤回合', '彈藥消耗、補給、地雷觸發、士氣恢復'],
-            ['11', <>斬首行動 <NewBadge /></>, '三階段政治瓦解（電磁壓制 → 精準打擊 → 特種滲透）'],
-            ['12', <>封鎖能源消耗 <NewBadge /></>, '海上封鎖每回合消耗能源儲備，士氣隨之下滑'],
-            ['13', <>核武評估 <NewBadge /></>, 'PLA 陷入絕境時評估是否對美軍發動核打擊'],
+            ['1', '飛彈打擊', 'PLA 飛彈攻擊防空 / 指揮 / 登陸區設施', '—'],
+            ['2', '火箭炮', 'PLA 火箭炮面壓制', '—'],
+            ['3', '海上交戰', '雙向海戰；封鎖戰略靠此持續削弱 ROC 海軍以提升封鎖效能', '—'],
+            ['4', '空戰', 'ROC 防空攔截 + PLA 空對地打擊', '—'],
+            ['5', '空降 ★', 'PLA 空降旅傘降，ROC 防空攔截', '僅登陸戰略'],
+            ['6', '海運 ★', 'PLA 運輸艦向灘頭推進', '僅登陸戰略'],
+            ['7', '兩棲登陸 ★', '灘頭戰鬥三階段（AT_SEA → BEACH → CONSOLIDATING）', '僅登陸戰略'],
+            ['8', '地面戰（節點圖）★', '由 GroundCombatEngine 唯一權威解算，雙方傷亡每回合增量寫回 Unit', '僅登陸戰略'],
+            ['8b', '撤退 ★', '低戰力 / 低士氣單位撤退判斷', '僅登陸戰略'],
+            ['9', '地雷 ★', '灘頭觸雷判定', '僅登陸戰略'],
+            ['10', '登陸推進 ★', '登陸階段推進 + 後續波次生成（並注入節點圖）', '僅登陸戰略'],
+            ['11', '後勤結算', '彈藥消耗、補給、士氣恢復', '—'],
+            ['12', '斬首行動', '三階段政治瓦解（DECAPITATION 戰略相關）', '—'],
+            ['13', '封鎖能源', '海上封鎖每回合消耗能源儲備，士氣隨之下滑（BLOCKADE 戰略相關）', '—'],
+            ['14', '核武評估', 'PLA 絕境時評估是否對美軍核打擊（需 nuclear.allowed）', '—'],
           ]}
         />
+        <Note>★ 標記的登陸／地面相位由 <Code>_lands_troops</Code> 閘控：僅兩棲突擊與混合戰略執行；封鎖／飛彈脅迫／斬首跳過整段，因此不會有部隊上岸。</Note>
       </Section>
 
       {/* ── 3a. ROC 準備度 ── */}
@@ -427,8 +435,167 @@ AGGRESSIVE → 消耗率 = 0.20 / 1.30 ≈ 0.154（相同庫存可打更多次�
         </div>
       </Section>
 
-      {/* ── 3f. 地形系統 ── */}
-      <Section title="3f. 地形系統">
+      {/* ── 3f. Campaign Phase 系統 ── NEW v3.0 */}
+      <Section title="3f. 戰略閘 phase（現行）＋ Campaign Phase 狀態機（規劃）">
+        <div className="border border-emerald-800 bg-emerald-950/30 rounded-lg px-4 py-3 mb-4 text-xs text-emerald-300">
+          <div className="font-bold mb-1">✅ 現行引擎行為 — 戰略閘 phase（輕量版）</div>
+          PLA 戰略在開局決定兩件事：<strong>是否登陸</strong>，以及<strong>戰役視窗長度</strong>。封鎖／飛彈脅迫／斬首跳過登陸與地面相關相位（運輸、兩棲、地面、節點圖、撤退、地雷、登陸推進），只跑飛彈／海戰／空戰／封鎖能源等；兩棲突擊與混合才登陸。視窗：封鎖 120 天、混合 90、飛彈 45、其餘 30。讓各戰略走出不同勝利路徑（封鎖→能源投降、飛彈→守不下、兩棲→苦戰僵局）。
+          <div className="mt-1.5 text-[10px] text-emerald-400/80 font-mono">simulation_engine._lands_troops / _campaign_max_days；_execute_turn 依此閘控登陸相位</div>
+        </div>
+        <Warn>
+          <strong className="text-orange-400">⚠ 以下為規劃設計稿，引擎尚未實作。</strong> 真正的「每回合動態推進 + 逐相位啟停 + 修正係數 + strategy_sequences」狀態機尚未接入；現行為上方的開局靜態閘控。下表保留作為未來設計參考。
+        </Warn>
+        <FeatureCard type="typhoon">
+          <div className="text-sm font-bold text-orange-400 mb-1">【規劃】Campaign Phase 狀態機</div>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            （設計稿）四個戰役階段（BLITZ / BLOCKADE / DECAPITATION / REGULAR）各自定義哪些相位啟用並套用修正係數，狀態機每回合依策略序列與天數自動推進。<strong className="text-orange-400">尚未實作。</strong>
+          </p>
+        </FeatureCard>
+
+        <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-1">四個戰役階段——作用相位啟/停</h4>
+        <div className="overflow-x-auto mb-4">
+          <table className="w-full text-xs border border-[var(--color-border)]">
+            <thead>
+              <tr className="bg-[var(--color-surface)]">
+                <th className="px-2 py-2 text-left text-emerald-400 border-b border-[var(--color-border)]">相位</th>
+                <th className="px-2 py-2 text-emerald-400 border-b border-[var(--color-border)]">BLITZ（閃電）</th>
+                <th className="px-2 py-2 text-emerald-400 border-b border-[var(--color-border)]">BLOCKADE（封鎖）</th>
+                <th className="px-2 py-2 text-emerald-400 border-b border-[var(--color-border)]">DECAPITATION（斬首）</th>
+                <th className="px-2 py-2 text-emerald-400 border-b border-[var(--color-border)]">REGULAR（常規）</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['missile（飛彈）',         '✅', '✅', '✅', '✅'],
+                ['artillery（砲兵）',       '✅', '❌', '✅', '✅'],
+                ['naval（海上）',           '✅', '✅', '✅', '✅'],
+                ['airborne（空降）',        '❌', '❌', '✅', '✅'],
+                ['air（空戰）',             '✅', '✅', '✅', '✅'],
+                ['transport（運輸）',       '✅', '❌', '❌', '✅'],
+                ['amphibious（兩棲）',      '❌', '❌', '❌', '✅'],
+                ['cyber（網路）',           '✅', '✅', '✅', '✅'],
+                ['ground（地面）',          '❌', '❌', '❌', '✅'],
+                ['retreat（撤退）',         '❌', '❌', '❌', '✅'],
+                ['mine_checks（水雷）',     '✅', '✅', '✅', '✅'],
+                ['decapitation（斬首行動）','❌', '❌', '✅', '❌'],
+                ['blockade_energy（封鎖）', '❌', '✅', '❌', '❌'],
+                ['nuclear（核武）',         '❌', '❌', '❌', '✅'],
+              ].map(([name, ...vals]) => (
+                <tr key={name} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface)]">
+                  <td className="px-2 py-1.5 font-mono text-[var(--color-text-muted)]">{name}</td>
+                  {vals.map((v, i) => (
+                    <td key={i} className={`px-2 py-1.5 text-center ${v === '✅' ? 'text-emerald-400' : 'text-red-500/60'}`}>{v}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-3">各階段作戰修正係數</h4>
+        <Table
+          headers={['修正項目', 'BLITZ', 'BLOCKADE', 'DECAPITATION', 'REGULAR']}
+          rows={[
+            ['missile_salvo_mult（飛彈齊射倍率）', '× 1.30', '× 0.80', '× 1.20', '× 1.00'],
+            ['air_sortie_mult（空軍出擊倍率）',   '× 1.20', '× 1.00', '× 1.10', '× 1.00'],
+            ['naval_eff_mult（海軍效能倍率）',    '× 1.10', '× 1.25', '× 1.00', '× 1.00'],
+            ['decap_intensity_mult（斬首強度）',  '× 1.00', '× 1.00', '× 1.30', '× 1.00'],
+            ['missile_target_priority（目標優先）','AIR_DEFENSE','NAVAL','COMMAND','auto'],
+            ['behavior_preset（行為預設）','aggressive','opportunistic','aggressive','balanced'],
+          ]}
+        />
+
+        <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-3">策略序列 — 各 PLAStrategy 的 Campaign Phase 推進表</h4>
+        <Table
+          headers={['PLAStrategy', '序列', '轉換天數']}
+          rows={[
+            ['AMPHIBIOUS_ASSAULT', 'BLITZ → REGULAR', 'D1–3 BLITZ，D4 起 REGULAR'],
+            ['BLOCKADE',           'BLITZ → BLOCKADE', 'D1–2 BLITZ，D3 起 BLOCKADE（無限）'],
+            ['MISSILE_COERCION',   'BLITZ → BLOCKADE', 'D1–5 BLITZ，D6 起 BLOCKADE'],
+            ['MISSILE_STRIKE',     'BLITZ → REGULAR',  'D1–7 BLITZ，D8 起 REGULAR'],
+            ['DECAPITATION',       'BLITZ → DECAPITATION → REGULAR', 'D1–2 BLITZ，D3–7 DECAPITATION，D8 起 REGULAR'],
+            ['HYBRID',             'BLITZ → DECAPITATION → REGULAR', 'D1–2 BLITZ，D3–5 DECAPITATION，D6 起 REGULAR'],
+          ]}
+        />
+        <Note>Strategy Decision Engine（步驟 15）切換 PLAStrategy 後，下回合的 _update_campaign_phase() 會用新策略的序列從頭計算，並在天數對應的 phase 繼續推進（不強制重回 BLITZ）。</Note>
+      </Section>
+
+      {/* ── 3g. Strategy Decision Engine ── NEW v3.0 */}
+      <Section title="3g. Strategy Decision Engine — 動態戰略切換（規劃，未實作）">
+        <Warn>
+          <strong className="text-orange-400">⚠ 整節為規劃設計稿，引擎尚未實作。</strong> 現行引擎的 PLA 戰略<strong>開局固定、不會中途切換</strong>（對應 PROJECT_BRIEF 待辦 #2 決策引擎）。下方 6 指標與 9 條 pivot 規則是未來設計，<strong>非現行行為</strong>，保留作為實作藍圖。
+        </Warn>
+        <FeatureCard type="typhoon">
+          <div className="text-sm font-bold text-orange-400 mb-1">【規劃】動態戰略 Pivot 系統</div>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            （設計稿）PLA 指揮 AI 每回合收集 6 項戰場指標，按優先序掃描 9 條 pivot 規則，第一條滿足且未用過的規則觸發即切換 PLAStrategy。<strong className="text-orange-400">尚未實作。</strong>
+          </p>
+        </FeatureCard>
+
+        <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-1">6 項戰場指標（_collect_battlefield_metrics）</h4>
+        <Table
+          headers={['指標', '計算方式', '說明']}
+          rows={[
+            ['pla_loss_ratio',       'PLA 損失兵力 / 初始兵力', '< 0.35 = 損失輕微；> 0.55 = 重大損失'],
+            ['roc_strength_ratio',   'ROC 現存兵力 / 初始兵力', '< 0.25 = 接近崩潰；> 0.55 = 仍具韌性'],
+            ['beachhead_ratio',      '灘頭兵力 / PLA 初始地面部隊', '> 0.45 = 灘頭穩固'],
+            ['beachhead_established','beachhead_ratio > 0.1 且 CONSOLIDATING', 'boolean：灘頭是否已建立'],
+            ['missile_ammo_avg',     'PLA 飛彈 / 砲兵彈藥平均', '< 0.20 = 飛彈接近耗盡'],
+            ['us_severity',          'US 支援等級映射（NONE=0, DIRECT=1.0）', '> 0.70 = 美軍重度介入'],
+            ['consecutive_stalled',  '連續幾回合灘頭進展 < 2%', '≥ 6 = 地面攻勢停滯'],
+          ]}
+        />
+
+        <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-3">9 條 Pivot 規則（依優先順序）</h4>
+        <div className="overflow-x-auto mb-4">
+          <table className="w-full text-xs border border-[var(--color-border)]">
+            <thead>
+              <tr className="bg-[var(--color-surface)]">
+                <th className="px-2 py-2 text-left text-emerald-400 border-b border-[var(--color-border)]">優先</th>
+                <th className="px-2 py-2 text-left text-emerald-400 border-b border-[var(--color-border)]">規則 ID</th>
+                <th className="px-2 py-2 text-left text-emerald-400 border-b border-[var(--color-border)]">觸發條件（AND）</th>
+                <th className="px-2 py-2 text-left text-emerald-400 border-b border-[var(--color-border)]">切換至</th>
+                <th className="px-2 py-2 text-left text-emerald-400 border-b border-[var(--color-border)]">最早天數</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['P10', 'BLITZ_BREAKTHROUGH',         'beachhead_ratio > 0.45，已建立灘頭，pla_loss < 0.35',                           'AMPHIBIOUS_ASSAULT', 'D2'],
+                ['P15', 'DECAPITATION_SUCCESS_FOLLOWUP','roc_strength < 0.30（台灣快崩潰）',                                           'AMPHIBIOUS_ASSAULT', 'D4'],
+                ['P20', 'DECAPITATION_FAILED_PIVOT',  'roc_strength > 0.55，pla_loss < 0.60（斬首無效，台灣仍強）',                    'AMPHIBIOUS_ASSAULT', 'D7'],
+                ['P25', 'MISSILE_EXHAUSTED_ASSAULT',  'missile_ammo < 0.20，us_severity > 0.40（飛彈耗盡但美軍未全介入）',            'AMPHIBIOUS_ASSAULT', 'D5'],
+                ['P26', 'MISSILE_STRIKE_EXHAUSTED',   'missile_ammo < 0.20（飛彈打完，準備登陸）',                                    'AMPHIBIOUS_ASSAULT', 'D6'],
+                ['P30', 'US_HEAVY_PIVOT_BLOCKADE',    'us_severity > 0.70，pla_loss > 0.40（美軍重介入，改封鎖降低損失）',            'BLOCKADE',           'D8'],
+                ['P35', 'GROUND_STALL_BLOCKADE',      'stalled ≥ 6，us_severity > 0.45，已建立灘頭（地面停滯，改長期封鎖）',          'BLOCKADE',           'D12'],
+                ['P40', 'PLA_HEAVY_LOSS_BLOCKADE',    'pla_loss > 0.55，roc_strength > 0.35（PLA 損失慘重，改消耗戰）',               'BLOCKADE',           'D10'],
+                ['P45', 'ROC_COLLAPSE_FINAL_PUSH',    'roc_strength < 0.25，pla_loss < 0.70（台灣接近崩潰，最後衝刺）',               'AMPHIBIOUS_ASSAULT', 'D6'],
+              ].map(([p, id, cond, to, day]) => (
+                <tr key={id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface)]">
+                  <td className="px-2 py-1.5 text-yellow-400 font-bold">{p}</td>
+                  <td className="px-2 py-1.5 font-mono text-emerald-300 text-[10px]">{id}</td>
+                  <td className="px-2 py-1.5 text-[var(--color-text-muted)]">{cond}</td>
+                  <td className={`px-2 py-1.5 font-semibold ${to === 'BLOCKADE' ? 'text-blue-400' : 'text-orange-400'}`}>{to}</td>
+                  <td className="px-2 py-1.5 text-[var(--color-text-muted)]">{day}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Formula>{`# Pivot 執行邏輯（_evaluate_and_decide 在步驟 15 呼叫）
+for rule in sorted(pivot_rules, key=lambda r: r.priority):
+    if rule.id in _strategy_pivots_done:   # 每條規則每場至多一次
+        continue
+    if current_day < rule.min_day:
+        continue
+    if _check_pivot_conditions(rule.conditions, metrics):
+        _apply_strategy_pivot(rule)        # 更新 PLAStrategy
+        _strategy_pivots_done.add(rule.id)
+        break                              # 每回合至多一次 pivot`}</Formula>
+        <Note>pivot 在步驟 15 執行（所有戰鬥完成後），因此不會影響本回合已完成的相位閘控。新策略的 Campaign Phase 序列從下回合步驟 0a 起生效。</Note>
+      </Section>
+
+      {/* ── 3h. 地形系統 ── */}
+      <Section title="3h. 地形系統">
         <P>台灣分為 5 個宏觀區域（NORTH / CENTRAL / SOUTH / EAST / ISLANDS），每個區域具備地形防禦倍率，直接影響地面戰鬥與砲兵射程。資料來源：<Code>terrain_config.yaml</Code>。</P>
 
         <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-1">地形防禦倍率 — 實際作用於戰鬥公式</h4>
@@ -481,8 +648,8 @@ AGGRESSIVE → 消耗率 = 0.20 / 1.30 ≈ 0.154（相同庫存可打更多次�
         <Note>movement_cost 已套用於地面戰鬥：PLA 攻入高移動成本地形時，攻擊倍率 = 1 / movement_cost（例：urban 1.5 → 攻擊力 ×0.67）。子區域細緻鄰接圖亦已啟用，砲兵與地面部隊的目標搜尋改用 sub-region 精確鄰接關係，水雷亦依 landing_zone 子區域精確部署。</Note>
       </Section>
 
-      {/* ── 4. 十三大戰鬥階段 ── */}
-      <Section title="4. 十三大戰鬥階段數學模型">
+      {/* ── 4. 戰鬥階段數學模型 ── */}
+      <Section title="4. 主要戰鬥相位數學模型">
 
         <h4 className="text-xs font-semibold text-blue-400 mb-2 mt-1">階段 4：飛彈前置打擊</h4>
         <Formula>{`打擊分配：60% 壓制雷達/防空　40% 攻擊登陸區守備（僅登陸前）
@@ -748,8 +915,40 @@ air_sortie_mult     = 1.0 − 1.00 × regional_factor  # 可降至 0.0`}</Formul
         <Warn>核武設計原則：此選項不保證 PLA 勝利。命中率 40%，觸發後必引發 SEVERE 制裁與強制停火（NUCLEAR_COERCION，非 PLA_WIN）。核武的意義在於「逼停戰局」而非「贏得戰爭」。</Warn>
       </Section>
 
-      {/* ── 13. 蒙地卡羅 ── */}
-      <Section title="13. 蒙地卡羅模擬">
+      {/* ── 13. 強化學習訓練模式 ── */}
+      <Section title="13. 強化學習訓練模式（RL）">
+        <P>系統內建基於 REINFORCE（Policy Gradient）的 PLA 指揮 AI，用 NumPy 實作，不依賴 PyTorch。三種訓練模式：</P>
+        <div className="grid grid-cols-3 gap-3 mb-4">
+          {[
+            { mode: 'Mode A（藍方優化）', color: 'text-blue-400', body: 'ROC 防禦策略優化。對抗固定的 PLA 規則策略集，找出最佳防禦配置與資源分配。' },
+            { mode: 'Mode B（紅方優化）', color: 'text-red-400',  body: 'PLA 進攻缺口發掘。對抗現有 ROC 規則策略，揭露 ROC 防禦的漏洞與弱點。' },
+            { mode: 'Mode C（迭代最佳反應）', color: 'text-yellow-400', body: '交替訓練：PLA 學習 → 凍結 → ROC 學習 → 凍結 → PLA 重新學習…觀察是否收斂或震盪（零和博弈本質）。' },
+          ].map(s => (
+            <div key={s.mode} className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-3">
+              <div className={`text-xs font-semibold mb-2 ${s.color}`}>{s.mode}</div>
+              <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">{s.body}</p>
+            </div>
+          ))}
+        </div>
+        <Formula>{`# PLA 線性 softmax 策略
+π(a|s) = softmax(W @ s + b)
+
+# 狀態向量（10 維，正規化至 [0,1]）
+OBS_KEYS = [turn, day, roc_air_defense, roc_naval, roc_ground,
+            roc_artillery, pla_naval_count, pla_transport_count,
+            beachhead, pla_ammo_avg]
+
+# 動作空間
+N_ACTIONS = 15（各種戰術指令組合）
+
+# REINFORCE 梯度更新
+∇ log π(a|s) = e_a - p      # softmax log-grad
+W += lr × G_t × outer(grad, s)   # 策略梯度上升`}</Formula>
+        <Note>訓練結果（W, b 矩陣）可序列化保存，讓 AI 累積跨場景的學習進度。各訓練輪次在前端 RL 頁面即時顯示勝率收斂曲線。</Note>
+      </Section>
+
+      {/* ── 14. 蒙地卡羅 ── */}
+      <Section title="14. 蒙地卡羅模擬">
         <P>單次模擬含大量隨機因子，蒙地卡羅方法透過統計分佈消除單次亂數的影響。</P>
         <div className="grid grid-cols-2 gap-4 mb-3">
           <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-3">
@@ -772,19 +971,23 @@ air_sortie_mult     = 1.0 − 1.00 × regional_factor  # 可降至 0.0`}</Formul
       <Section title="14. 參數配置檔">
         <P>所有數值外部化為 YAML 配置檔，修改數據不需改程式碼：</P>
         <Table
-          headers={['檔案', '內容']}
+          headers={['檔案', '版本', '內容']}
           rows={[
-            ['combat_config.yaml', '各階段係數、彈藥消耗率、飛彈/空降/海軍/核武參數、天氣修正、兵種對戰矩陣、補給系統'],
-            ['oob_config.yaml', '部隊編成（ROC/PLA 各單位名稱、類型、firepower、初始 HP）'],
-            ['terrain_config.yaml', '地形定義（各區類型、防禦倍率、灘頭設定）'],
-            ['victory_config.yaml', '勝負判定閾值（殲滅、士氣、補給、時間）'],
-            ['event_config.yaml', '隨機事件庫與觸發機率'],
+            ['combat_config.yaml',       'v1+', '各階段係數、彈藥消耗率、飛彈/空降/海軍/核武參數、天氣修正、兵種對戰矩陣、補給系統'],
+            ['oob_config.yaml',          'v1+', '部隊編成（ROC/PLA 各單位名稱、類型、firepower、初始 HP）'],
+            ['terrain_config.yaml',      'v1+', '地形定義（各區類型、防禦倍率、灘頭設定）'],
+            ['victory_config.yaml',      'v1+', '勝負判定閾值（殲滅、士氣、補給、時間）'],
+            ['event_config.yaml',        'v1+', '隨機事件庫與觸發機率'],
+            ['campaign_phases.yaml',     <span className="text-emerald-400 font-bold">v3.0 NEW</span>, '4 個戰役階段定義（active_phases 閘控表、作戰修正係數、strategy_sequences 策略序列）'],
+            ['strategy_decision.yaml',   <span className="text-emerald-400 font-bold">v3.0 NEW</span>, '9 條 pivot 規則（觸發條件、目標策略、最早天數）、6 項戰場指標的閾值設定'],
+            ['behavior_config.yaml',     'v2+', '行為預設包（aggressive / opportunistic / balanced）對應的細部係數'],
           ]}
         />
+        <Note>campaign_phases.yaml 和 strategy_decision.yaml 的所有閾值（pivot 觸發條件、相位修正係數）均可在 YAML 直接調整，無需修改 Python 引擎程式碼。</Note>
       </Section>
 
       <div className="text-xs text-[var(--color-text-muted)] text-center mt-8 opacity-50">
-        模擬方法論 <span className="text-orange-400">v2.0</span> ‧ 數值來源：combat_config.yaml / oob_config.yaml / simulation_engine.py ‧ 本系統為純研究分析工具
+        模擬方法論 <span className="text-emerald-400">v3.0</span> ‧ 數值來源：combat_config.yaml / oob_config.yaml / campaign_phases.yaml / strategy_decision.yaml / simulation_engine.py ‧ 本系統為純研究分析工具
       </div>
     </div>
   );

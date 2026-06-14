@@ -25,7 +25,8 @@ function V2NavItem({ to, end, children }) {
 
 export default function V2Layout() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="v2-theme min-h-screen flex flex-col">
+      <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-400 to-transparent" />
       <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="max-w-6xl mx-auto px-4 flex items-center justify-between h-14">
           <div className="flex items-center gap-4">

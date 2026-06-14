@@ -14,6 +14,38 @@
   --color-warning: #d97706;
 }
 
+/* ── /v2 延伸應用版主題：slate-blue 底 + 琥珀重點色（與墨綠實驗室明顯區隔）── */
+.v2-theme {
+  --color-bg: #0c1320;
+  --color-surface: #151d2e;
+  --color-border: #29354c;
+  --color-text: #e3e9f4;
+  --color-text-muted: #8492ad;
+  --color-accent: #f59e0b;
+  --color-accent-dim: #3a2c12;
+  background-color: var(--color-bg);
+}
+.v2-theme input:focus, .v2-theme select:focus, .v2-theme textarea:focus {
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+}
+/* 重定向 v2 元件內硬編的 emerald → 琥珀系（.v2-theme 後代選擇器優先於單一 utility） */
+.v2-theme .text-emerald-400 { color: #fbbf24; }
+.v2-theme .text-emerald-300 { color: #fcd34d; }
+.v2-theme .bg-emerald-600 { background-color: #d97706; }
+.v2-theme .hover\:bg-emerald-700:hover { background-color: #b45309; }
+.v2-theme .bg-emerald-600\/20 { background-color: rgba(245, 158, 11, 0.16); }
+.v2-theme .bg-emerald-900\/30 { background-color: rgba(120, 53, 15, 0.30); }
+.v2-theme .bg-emerald-900\/40 { background-color: rgba(120, 53, 15, 0.40); }
+.v2-theme .bg-emerald-900\/50 { background-color: rgba(120, 53, 15, 0.50); }
+.v2-theme .bg-emerald-900\/60 { background-color: rgba(120, 53, 15, 0.55); }
+.v2-theme .border-emerald-600\/30 { border-color: rgba(245, 158, 11, 0.30); }
+.v2-theme .border-emerald-600\/40 { border-color: rgba(245, 158, 11, 0.40); }
+.v2-theme .border-emerald-600\/50 { border-color: rgba(245, 158, 11, 0.50); }
+.v2-theme .hover\:border-emerald-600\/50:hover { border-color: rgba(245, 158, 11, 0.50); }
+.v2-theme .hover\:border-emerald-600\/40:hover { border-color: rgba(245, 158, 11, 0.40); }
+.v2-theme .hover\:text-emerald-400:hover { color: #fbbf24; }
+.v2-theme .group:hover .group-hover\:text-emerald-300 { color: #fcd34d; }
+
 * {
   box-sizing: border-box;
 }

@@ -44,6 +44,12 @@ export async function calculateSupportEffects(enabledItems) {
   return data;
 }
 
+// ── Analysis ──────────────────────────────────────────────────────────────
+export async function runStrategyComparison(payload = {}) {
+  const { data } = await api.post('/analysis/strategy-comparison', payload);
+  return data;
+}
+
 // ── Validation ────────────────────────────────────────────────────────────
 export async function validateScenario(scenario) {
   const { data } = await api.post('/scenarios/validate', scenario);

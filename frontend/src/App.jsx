@@ -18,6 +18,7 @@ import V2Simulation from './pages/v2/V2Simulation';
 import V2Sensitivity from './pages/v2/V2Sensitivity';
 import V2Blockade from './pages/v2/V2Blockade';
 import V2Damage from './pages/v2/V2Damage';
+import V2StrategyCompare from './pages/v2/V2StrategyCompare';
 
 function NavItem({ to, children }) {
   return (
@@ -98,6 +99,7 @@ export default function App() {
         <Route path="scenarios/new" element={<ScenarioEditorPage basePath="/v2" />} />
         <Route path="scenarios/:scenarioId/edit" element={<ScenarioEditorPage basePath="/v2" />} />
         <Route path="simulation" element={<V2Simulation />} />
+        <Route path="compare" element={<V2StrategyCompare />} />
         <Route path="monte-carlo" element={<MonteCarloPage />} />
         <Route path="sensitivity" element={<V2Sensitivity />} />
         <Route path="blockade" element={<V2Blockade />} />

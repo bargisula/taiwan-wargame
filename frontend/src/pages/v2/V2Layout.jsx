@@ -6,6 +6,7 @@ const NAV = [
   { to: '/v2',             label: '戰役總覽', end: true },
   { to: '/v2/scenarios',   label: '情境設定' },
   { to: '/v2/simulation',  label: '推演執行' },
+  { to: '/v2/compare',     label: '戰略對比' },
   { to: '/v2/monte-carlo', label: '蒙地卡羅' },
   { to: '/v2/sensitivity', label: '敏感度分析' },
   { to: '/v2/blockade',    label: '封鎖儀表板' },

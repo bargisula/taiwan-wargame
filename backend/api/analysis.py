@@ -3,12 +3,40 @@ from typing import Optional
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException
 
+from collections import Counter
+
 from backend.data.repositories.scenario_repository import ScenarioRepository
 from backend.data import DEFAULT_DB_PATH
 from backend.core.analysis.sensitivity_analyzer import SensitivityAnalyzer
 from backend.core.analysis.counterfactual_analyzer import CounterfactualAnalyzer
+from backend.core.monte_carlo import MonteCarloExecutor
+from backend.data.models.scenario import (
+    Scenario, ROCPreparation, PLAInitial, ThirdParty, USJapanSupport,
+    Environment, Events, PLAStrategy, ROCLeadership, PLALeadership, SurpriseLevel,
+    SupportLevel,
+)
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
+
+# 結局分類：封鎖贏=ECONOMIC_SURRENDER、斬首贏=POLITICAL_COLLAPSE，皆不在字面 PLA_WIN
+_PLA_FAVORABLE = {"PLA_WIN", "POLITICAL_COLLAPSE", "ECONOMIC_SURRENDER"}
+_COMPARE_STRATEGIES = ["BLOCKADE", "MISSILE_COERCION", "AMPHIBIOUS_ASSAULT", "HYBRID"]
+
+
+def _demo_baseline() -> Scenario:
+    """戰略對比示範基線：偏 PLA 設定，讓各戰略的勝利路徑差異最明顯。"""
+    return Scenario(
+        scenario_id="demo_baseline", scenario_name="戰略對比示範基線",
+        roc_preparation=ROCPreparation(
+            reserve_mobilized=False, ammo_stockpile_days=20, fuel_reserve_days=40,
+            leadership=ROCLeadership.WEAK),
+        pla_initial=PLAInitial(
+            strategy=PLAStrategy.AMPHIBIOUS_ASSAULT, surprise_level=SurpriseLevel.HIGH,
+            leadership=PLALeadership.AGGRESSIVE),
+        third_party=ThirdParty(us_japan_support=USJapanSupport(level=SupportLevel.NONE)),
+        environment=Environment(),
+        events=Events(random_events_enabled=False, typhoon_probability=0.0),
+    )
 
 _repo = ScenarioRepository(DEFAULT_DB_PATH)
 
@@ -112,6 +140,56 @@ async def run_ml_analysis(req: MLAnalysisRequest):
         return result
     except Exception as e:
         raise HTTPException(500, f"ML 分析錯誤: {str(e)}")
+
+
+# ── Strategy comparison ────────────────────────────────────
+
+class StrategyComparisonRequest(BaseModel):
+    scenario_id: Optional[str] = None          # 不給則用示範基線
+    num_runs: int = Field(default=16, ge=5, le=100)
+    strategies: Optional[list[str]] = None      # 不給則比較四種主戰略
+    base_seed: int = 2000
+
+
+@router.post("/strategy-comparison")
+async def strategy_comparison(req: StrategyComparisonRequest):
+    """同一基線下比較各 PLA 戰略的結局分布，呈現戰略分化（封鎖→能源投降、兩棲→僵局…）。"""
+    if req.scenario_id:
+        base = _repo.get_by_id(req.scenario_id)
+        if base is None:
+            raise HTTPException(404, f"找不到情境 '{req.scenario_id}'")
+    else:
+        base = _demo_baseline()
+
+    strategies = req.strategies or _COMPARE_STRATEGIES
+    results = []
+    try:
+        for s in strategies:
+            sc = base.model_copy(deep=True)
+            sc.pla_initial.strategy = PLAStrategy(s)
+            sc.scenario_id = f"{base.scenario_id}__{s}"
+            mc = MonteCarloExecutor(sc, num_runs=req.num_runs,
+                                    base_seed=req.base_seed, max_workers=1)
+            r = mc.run()
+            outs = [run.outcome for run in r.runs]
+            n = len(outs) or 1
+            days = [run.survival_days for run in r.runs]
+            results.append({
+                "strategy": s,
+                "outcomes": dict(Counter(outs)),
+                "pla_win_rate": round(sum(o in _PLA_FAVORABLE for o in outs) / n, 3),
+                "roc_win_rate": round(sum(o == "ROC_WIN" for o in outs) / n, 3),
+                "mean_days": round(sum(days) / n, 1),
+            })
+    except Exception as e:
+        raise HTTPException(500, f"戰略對比錯誤: {str(e)}")
+
+    return {
+        "base_scenario_id": base.scenario_id,
+        "base_scenario_name": base.scenario_name,
+        "num_runs": req.num_runs,
+        "results": results,
+    }
 
 
 # ── Available parameters endpoint ──────────────────────────

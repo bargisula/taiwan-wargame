@@ -55,6 +55,11 @@ export async function runQuickAssess(payload = {}) {
   return data;
 }
 
+export async function runCapabilityCounterfactual(payload = {}) {
+  const { data } = await api.post('/analysis/capability-counterfactual', payload);
+  return data;
+}
+
 // ── Validation ────────────────────────────────────────────────────────────
 export async function validateScenario(scenario) {
   const { data } = await api.post('/scenarios/validate', scenario);

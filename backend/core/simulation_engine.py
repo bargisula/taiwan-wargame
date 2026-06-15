@@ -48,7 +48,8 @@ class SimulationEngine:
         "ISLANDS": set(),
     }
 
-    def __init__(self, scenario: Scenario, seed: Optional[int] = None):
+    def __init__(self, scenario: Scenario, seed: Optional[int] = None,
+                 oob_override: Optional[dict] = None):
         self.scenario = scenario
         self.seed = seed or random.randint(0, 2**32)
         random.seed(self.seed)
@@ -56,6 +57,8 @@ class SimulationEngine:
         # Load all configs
         self.config = _load_yaml("combat_config.yaml")
         self.oob_config = _load_yaml("oob_config.yaml")
+        # 能力層：在初始化兵力前套用 OOB 能力增減（採購反事實用）
+        self._apply_oob_override(oob_override)
         self.terrain_config = _load_yaml("terrain_config.yaml")
         self.victory_config = _load_yaml("victory_config.yaml")
         self.behavior_config = _load_yaml("behavior_config.yaml")
@@ -284,6 +287,29 @@ class SimulationEngine:
             # 將 sub_region 鄰居映射回宏觀 region
             return {self._sub_region_parent[nb] for nb in neighbor_subs if nb in self._sub_region_parent}
         return self._REGION_ADJACENCY.get(unit.region, set())
+
+    def _apply_oob_override(self, override: Optional[dict]):
+        """能力層：對 ROC OOB 套用能力增減（容量級）。
+
+        override = {
+          "strength_add": {unit_type: delta},          # 各該型單位 strength += delta（上限 1.5）
+          "salvo_add":    {unit_type: {salvo: delta}},  # 各該型單位 max_salvos 增量
+        }
+        在 _init_forces 前呼叫，故等同改變初始兵力。採購反事實的核心機制。
+        """
+        if not override:
+            return
+        str_add = override.get("strength_add", {}) or {}
+        salvo_add = override.get("salvo_add", {}) or {}
+        for cfg in self.oob_config.get("roc_forces", []):
+            ut = cfg.get("unit_type")
+            if ut in str_add:
+                cfg["strength"] = min(1.5, float(cfg.get("strength", 0.0)) + float(str_add[ut]))
+                cfg["firepower"] = min(1.5, float(cfg.get("firepower", 0.0)) + float(str_add[ut]) * 0.5)
+            if ut in salvo_add:
+                ms = cfg.setdefault("max_salvos", {})
+                for k, dv in salvo_add[ut].items():
+                    ms[k] = ms.get(k, 0) + dv
 
     def _init_forces(self):
         # ROC

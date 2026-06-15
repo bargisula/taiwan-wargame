@@ -225,28 +225,33 @@ class QuickAssessRequest(BaseModel):
     typhoon_prob: float = Field(default=0.15, ge=0.0, le=1.0)
 
 
+def _build_scenario(req: "QuickAssessRequest") -> Scenario:
+    """以 inline 變數組一個 Scenario（quick-assess 與採購反事實共用）。"""
+    return Scenario(
+        scenario_id="quick_assess", scenario_name="現況評估",
+        roc_preparation=ROCPreparation(
+            leadership=ROCLeadership(req.roc_leadership),
+            reserve_mobilized=req.reserve_mobilized,
+            ammo_stockpile_days=req.ammo_days, fuel_reserve_days=req.fuel_days,
+            mine_density=req.mine_density),
+        pla_initial=PLAInitial(
+            strategy=PLAStrategy(req.pla_strategy),
+            leadership=PLALeadership(req.pla_leadership),
+            surprise_level=SurpriseLevel(req.surprise)),
+        third_party=ThirdParty(
+            us_japan_support=USJapanSupport(
+                level=SupportLevel(req.us_support), intervention_day=req.intervention_day),
+            international_sanctions=InternationalSanctions(req.sanctions)),
+        environment=Environment(season=Season(req.season)),
+        events=Events(random_events_enabled=True, typhoon_probability=req.typhoon_prob),
+    )
+
+
 @router.post("/quick-assess")
 async def quick_assess(req: QuickAssessRequest):
     """以 inline 變數建情境 → 跑蒙地卡羅 → 回傳結果分布 + 空間熱力（供地圖）。"""
     try:
-        sc = Scenario(
-            scenario_id="quick_assess", scenario_name="現況評估",
-            roc_preparation=ROCPreparation(
-                leadership=ROCLeadership(req.roc_leadership),
-                reserve_mobilized=req.reserve_mobilized,
-                ammo_stockpile_days=req.ammo_days, fuel_reserve_days=req.fuel_days,
-                mine_density=req.mine_density),
-            pla_initial=PLAInitial(
-                strategy=PLAStrategy(req.pla_strategy),
-                leadership=PLALeadership(req.pla_leadership),
-                surprise_level=SurpriseLevel(req.surprise)),
-            third_party=ThirdParty(
-                us_japan_support=USJapanSupport(
-                    level=SupportLevel(req.us_support), intervention_day=req.intervention_day),
-                international_sanctions=InternationalSanctions(req.sanctions)),
-            environment=Environment(season=Season(req.season)),
-            events=Events(random_events_enabled=True, typhoon_probability=req.typhoon_prob),
-        )
+        sc = _build_scenario(req)
         mc = MonteCarloExecutor(sc, num_runs=req.num_runs, base_seed=req.base_seed, max_workers=1)
         result = mc.run()
         resp = result.to_dict()
@@ -257,6 +262,94 @@ async def quick_assess(req: QuickAssessRequest):
         return resp
     except Exception as e:
         raise HTTPException(500, f"現況評估錯誤: {str(e)}")
+
+
+# ── 能力層：能力登錄表 + 採購反事實 ────────────────────────
+# 容量級能力 → 每「1 單位」對 ROC OOB 的增量（strength_add / salvo_add）。
+CAPABILITIES = {
+    "air_defense":      {"label": "防空攔截",   "unit_desc": "一個防空營",
+                         "per_unit": {"strength_add": {"AIR_DEFENSE": 0.20}}},
+    "coastal_antiship": {"label": "岸置反艦",   "unit_desc": "約 40 枚",
+                         "per_unit": {"salvo_add": {"COASTAL_MISSILE": {"anti_ship_missile": 4}}}},
+    "submarine":        {"label": "潛艦",       "unit_desc": "一艘潛艦",
+                         "per_unit": {"strength_add": {"SUBMARINE": 0.20}}},
+    "naval_surface":    {"label": "海軍水面",   "unit_desc": "一支艦隊增量",
+                         "per_unit": {"strength_add": {"NAVAL": 0.12}}},
+    "air_superiority":  {"label": "制空戰機",   "unit_desc": "一個中隊",
+                         "per_unit": {"strength_add": {"AIR": 0.15}}},
+}
+
+
+def _resolve_override(capability: str, units: int) -> dict:
+    cap = CAPABILITIES.get(capability)
+    if not cap:
+        return {}
+    override = {"strength_add": {}, "salvo_add": {}}
+    pu = cap["per_unit"]
+    for ut, d in pu.get("strength_add", {}).items():
+        override["strength_add"][ut] = d * units
+    for ut, salvos in pu.get("salvo_add", {}).items():
+        override["salvo_add"][ut] = {k: v * units for k, v in salvos.items()}
+    return override
+
+
+class CapabilityCfRequest(BaseModel):
+    base: Optional[QuickAssessRequest] = None     # 基線條件，None=預設
+    num_runs: int = Field(default=30, ge=10, le=200)
+    base_seed: int = 1
+    capabilities: Optional[list[str]] = None       # 要評估的能力，None=全部
+    units: int = Field(default=1, ge=1, le=10)     # 每個能力加幾單位
+
+
+@router.get("/capabilities")
+async def list_capabilities():
+    return {"capabilities": [
+        {"id": k, "label": v["label"], "unit_desc": v["unit_desc"]} for k, v in CAPABILITIES.items()
+    ]}
+
+
+@router.post("/capability-counterfactual")
+async def capability_counterfactual(req: CapabilityCfRequest):
+    """基線 vs 基線+各能力 → ROC 防禦成功率的 Δ，排序＝採購優先序。
+
+    防禦成功率 = 1 − PLA 有利結局率（PLA_WIN/能源投降/政治崩潰）。
+    """
+    base_req = req.base or QuickAssessRequest()
+    sc = _build_scenario(base_req)
+    caps = req.capabilities or list(CAPABILITIES.keys())
+
+    def measure(override):
+        mc = MonteCarloExecutor(sc, num_runs=req.num_runs, base_seed=req.base_seed,
+                                max_workers=1, oob_override=override)
+        r = mc.run()
+        outs = [x.outcome for x in r.runs]
+        days = [x.survival_days for x in r.runs]
+        n = len(outs) or 1
+        pla = sum(o in _PLA_FAVORABLE for o in outs) / n
+        return {"defense_rate": round(1 - pla, 3),
+                "roc_win_rate": round(sum(o == "ROC_WIN" for o in outs) / n, 3),
+                "mean_days": round(sum(days) / n, 1)}
+
+    try:
+        base = measure(None)
+        results = []
+        for cap in caps:
+            if cap not in CAPABILITIES:
+                continue
+            m = measure(_resolve_override(cap, req.units))
+            results.append({
+                "capability": cap,
+                "label": CAPABILITIES[cap]["label"],
+                "unit_desc": CAPABILITIES[cap]["unit_desc"],
+                **m,
+                "delta_defense": round(m["defense_rate"] - base["defense_rate"], 3),
+                "delta_days": round(m["mean_days"] - base["mean_days"], 1),
+            })
+        results.sort(key=lambda x: -x["delta_defense"])
+    except Exception as e:
+        raise HTTPException(500, f"採購反事實錯誤: {str(e)}")
+
+    return {"baseline": base, "units_each": req.units, "num_runs": req.num_runs, "results": results}
 
 
 # ── Available parameters endpoint ──────────────────────────

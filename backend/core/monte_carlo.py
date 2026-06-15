@@ -53,11 +53,12 @@ class MonteCarloResult:
         }
 
 
-def _run_single(scenario_dict: dict, seed: int, run_index: int) -> dict:
+def _run_single(scenario_dict: dict, seed: int, run_index: int,
+                oob_override: Optional[dict] = None) -> dict:
     """Run a single simulation, return summary + spatial data."""
     from backend.data.models.scenario import Scenario
     scenario = Scenario(**scenario_dict)
-    engine = SimulationEngine(scenario, seed=seed)
+    engine = SimulationEngine(scenario, seed=seed, oob_override=oob_override)
     result = engine.run()
 
     # Build unit_id → region lookup from final unit states
@@ -118,11 +119,13 @@ class MonteCarloExecutor:
     """Execute N simulations and produce statistical + spatial analysis."""
 
     def __init__(self, scenario: Scenario, num_runs: int = 100,
-                 base_seed: Optional[int] = None, max_workers: int = 4):
+                 base_seed: Optional[int] = None, max_workers: int = 4,
+                 oob_override: Optional[dict] = None):
         self.scenario = scenario
         self.num_runs = num_runs
         self.base_seed = base_seed or random.randint(0, 2**32)
         self.max_workers = max_workers
+        self.oob_override = oob_override   # 能力層：OOB 增減（採購反事實）
         self.progress = 0
         self.status = "PENDING"
 
@@ -159,7 +162,7 @@ class MonteCarloExecutor:
     def _run_sequential(self, scenario_dict, seeds, on_progress=None):
         runs = []
         for i, seed in enumerate(seeds):
-            raw = _run_single(scenario_dict, seed, i)
+            raw = _run_single(scenario_dict, seed, i, self.oob_override)
             runs.append(RunSummary(**raw))
             self.progress = i + 1
             if on_progress:
@@ -170,7 +173,7 @@ class MonteCarloExecutor:
         runs = []
         with ProcessPoolExecutor(max_workers=self.max_workers) as executor:
             futures = {
-                executor.submit(_run_single, scenario_dict, seed, i): i
+                executor.submit(_run_single, scenario_dict, seed, i, self.oob_override): i
                 for i, seed in enumerate(seeds)
             }
             completed = 0
@@ -202,6 +205,9 @@ class StatisticalAnalyzer:
         roc_wins = outcomes.count("ROC_WIN")
         pla_wins = outcomes.count("PLA_WIN")
         stalemates = outcomes.count("STALEMATE")
+
+        # ── Outcome distribution（所有結局類型動態收集）────────────────
+        outcome_counts = Counter(outcomes)
 
         # ── Survival days ──────────────────────────────────────────
         avg_days = sum(days) / n
@@ -286,14 +292,28 @@ class StatisticalAnalyzer:
                 "survival_rate": round(ua["alive_count"] / rc * 100, 1) if rc > 0 else 0,
             })
 
+        # 主要三個結局附 CI，其餘只輸出 count/rate
+        _ci_outcomes = {"ROC_WIN", "PLA_WIN", "STALEMATE"}
+        outcome_distribution = {}
+        for oc, cnt in sorted(outcome_counts.items(), key=lambda x: -x[1]):
+            entry: dict = {
+                "count": cnt,
+                "rate": round(cnt / n * 100, 1),
+            }
+            if oc in _ci_outcomes:
+                entry["ci_95"] = StatisticalAnalyzer._wilson_ci(cnt, n)
+            outcome_distribution[oc] = entry
+
         return {
             "win_rates": {
                 "ROC_WIN": {"count": roc_wins, "rate": round(roc_wins / n * 100, 1),
                             "ci_95": StatisticalAnalyzer._wilson_ci(roc_wins, n)},
                 "PLA_WIN": {"count": pla_wins, "rate": round(pla_wins / n * 100, 1),
                             "ci_95": StatisticalAnalyzer._wilson_ci(pla_wins, n)},
-                "STALEMATE": {"count": stalemates, "rate": round(stalemates / n * 100, 1)},
+                "STALEMATE": {"count": stalemates, "rate": round(stalemates / n * 100, 1),
+                              "ci_95": StatisticalAnalyzer._wilson_ci(stalemates, n)},
             },
+            "outcome_distribution": outcome_distribution,
             "survival_days": {
                 "mean": round(avg_days, 1),
                 "median": round(median_days, 1),

@@ -165,6 +165,25 @@ def test_blockade_has_win_path():
         f"封鎖強 PLA 無美援，PLA 勝率僅 {r['pla']:.2f}（能源絞殺路徑失效？）")
 
 
+def test_capability_override_helps_or_neutral():
+    """能力層：加 ROC 海軍/岸置反艦能力，封鎖威脅下防禦成功率不應下降（容量級反事實的基本正確性）。"""
+    sc = make_scenario("reg_cap", strategy=PLAStrategy.BLOCKADE, us_support=SupportLevel.NONE,
+                       roc_leadership=ROCLeadership.WEAK, surprise=SurpriseLevel.HIGH,
+                       ammo_days=30, fuel_days=60)
+
+    def defense_rate(override):
+        mc = MonteCarloExecutor(sc, num_runs=N_SEEDS, base_seed=BASE_SEED, max_workers=1, oob_override=override)
+        outs = [r.outcome for r in mc.run().runs]
+        nn = len(outs) or 1
+        return 1 - sum(o in PLA_FAVORABLE for o in outs) / nn
+
+    base = defense_rate(None)
+    boosted = defense_rate({"strength_add": {"NAVAL": 0.4, "COASTAL_MISSILE": 0.4}})
+    tol = wilson_halfwidth(base, N_SEEDS) + wilson_halfwidth(boosted, N_SEEDS)
+    assert boosted >= base - tol, (
+        f"加 ROC 海軍/反艦反而降低防禦成功率：base={base:.2f} boosted={boosted:.2f}")
+
+
 def test_blockade_us_support_helps_roc():
     """封鎖下，重度美援應降低 PLA 勝率（解封鎖 / 延後能源耗盡）。"""
     none = rates(make_scenario("reg_blk_none", strategy=PLAStrategy.BLOCKADE,

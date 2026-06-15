@@ -4,6 +4,7 @@ import { Outlet, NavLink } from 'react-router-dom';
 // 台海延伸應用版殼層 —— 只呈現台海主線，沙漠風暴/中東/RL 留在實驗室 (/)。
 const NAV = [
   { to: '/v2',             label: '戰役總覽', end: true },
+  { to: '/v2/assess',      label: '現況評估' },
   { to: '/v2/scenarios',   label: '情境設定' },
   { to: '/v2/simulation',  label: '推演執行' },
   { to: '/v2/compare',     label: '戰略對比' },

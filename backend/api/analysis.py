@@ -13,7 +13,7 @@ from backend.core.monte_carlo import MonteCarloExecutor
 from backend.data.models.scenario import (
     Scenario, ROCPreparation, PLAInitial, ThirdParty, USJapanSupport,
     Environment, Events, PLAStrategy, ROCLeadership, PLALeadership, SurpriseLevel,
-    SupportLevel,
+    SupportLevel, InternationalSanctions, Season,
 )
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
@@ -200,6 +200,63 @@ async def strategy_comparison(req: StrategyComparisonRequest):
         },
         "results": results,
     }
+
+
+# ── Quick assess：inline 變數 → 結果分布 + 戰鬥熱力 ──────────
+
+class QuickAssessRequest(BaseModel):
+    num_runs: int = Field(default=40, ge=10, le=300)
+    base_seed: int = 1
+    # ROC 準備度
+    roc_leadership: str = "MODERATE"
+    reserve_mobilized: bool = True
+    ammo_days: int = Field(default=30, ge=0, le=365)
+    fuel_days: int = Field(default=60, ge=0, le=365)
+    mine_density: int = Field(default=40, ge=0, le=100)
+    # PLA
+    pla_strategy: str = "AMPHIBIOUS_ASSAULT"
+    pla_leadership: str = "CALCULATED"
+    surprise: str = "NONE"
+    # 第三方 / 環境
+    us_support: str = "NONE"
+    intervention_day: Optional[int] = 3
+    sanctions: str = "NONE"
+    season: str = "SPRING"
+    typhoon_prob: float = Field(default=0.15, ge=0.0, le=1.0)
+
+
+@router.post("/quick-assess")
+async def quick_assess(req: QuickAssessRequest):
+    """以 inline 變數建情境 → 跑蒙地卡羅 → 回傳結果分布 + 空間熱力（供地圖）。"""
+    try:
+        sc = Scenario(
+            scenario_id="quick_assess", scenario_name="現況評估",
+            roc_preparation=ROCPreparation(
+                leadership=ROCLeadership(req.roc_leadership),
+                reserve_mobilized=req.reserve_mobilized,
+                ammo_stockpile_days=req.ammo_days, fuel_reserve_days=req.fuel_days,
+                mine_density=req.mine_density),
+            pla_initial=PLAInitial(
+                strategy=PLAStrategy(req.pla_strategy),
+                leadership=PLALeadership(req.pla_leadership),
+                surprise_level=SurpriseLevel(req.surprise)),
+            third_party=ThirdParty(
+                us_japan_support=USJapanSupport(
+                    level=SupportLevel(req.us_support), intervention_day=req.intervention_day),
+                international_sanctions=InternationalSanctions(req.sanctions)),
+            environment=Environment(season=Season(req.season)),
+            events=Events(random_events_enabled=True, typhoon_probability=req.typhoon_prob),
+        )
+        mc = MonteCarloExecutor(sc, num_runs=req.num_runs, base_seed=req.base_seed, max_workers=1)
+        result = mc.run()
+        resp = result.to_dict()
+        for run in resp.get("runs", []):       # 卸掉重的逐場空間資料（已聚合進 stats）
+            run.pop("unit_final", None)
+            run.pop("region_combats", None)
+            run.pop("beach_breached", None)
+        return resp
+    except Exception as e:
+        raise HTTPException(500, f"現況評估錯誤: {str(e)}")
 
 
 # ── Available parameters endpoint ──────────────────────────

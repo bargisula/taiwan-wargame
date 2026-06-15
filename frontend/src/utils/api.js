@@ -50,6 +50,11 @@ export async function runStrategyComparison(payload = {}) {
   return data;
 }
 
+export async function runQuickAssess(payload = {}) {
+  const { data } = await api.post('/analysis/quick-assess', payload);
+  return data;
+}
+
 // ── Validation ────────────────────────────────────────────────────────────
 export async function validateScenario(scenario) {
   const { data } = await api.post('/scenarios/validate', scenario);

@@ -188,6 +188,16 @@ async def strategy_comparison(req: StrategyComparisonRequest):
         "base_scenario_id": base.scenario_id,
         "base_scenario_name": base.scenario_name,
         "num_runs": req.num_runs,
+        "baseline": {
+            "roc_leadership": base.roc_preparation.leadership.value,
+            "reserve_mobilized": base.roc_preparation.reserve_mobilized,
+            "ammo_days": base.roc_preparation.ammo_stockpile_days,
+            "fuel_days": base.roc_preparation.fuel_reserve_days,
+            "us_support": base.third_party.us_japan_support.level.value,
+            "pla_surprise": base.pla_initial.surprise_level.value,
+            "pla_leadership": base.pla_initial.leadership.value,
+            "season": base.environment.season.value,
+        },
         "results": results,
     }
 

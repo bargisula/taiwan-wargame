@@ -17,6 +17,15 @@ const OUTCOME_META = {
   NEGOTIATED_CEASEFIRE:  { label: '外交停火',         color: '#94a3b8' },
 };
 
+// 參數值 → 中文標籤
+const LBL = {
+  WEAK: '弱勢', MODERATE: '中等', STRONG: '強硬',
+  NONE: '無', SYMBOLIC: '象徵', LIGHT: '輕度', MEDIUM: '中度', HEAVY: '重度', DIRECT: '直接',
+  HIGH: '高', LOW: '低', CALCULATED: '算計', AGGRESSIVE: '激進', CONSERVATIVE: '保守',
+  SPRING: '春季', SUMMER: '夏季', AUTUMN: '秋季', WINTER: '冬季',
+};
+const L = (v) => LBL[v] ?? v;
+
 function OutcomeBar({ outcomes, total }) {
   const order = Object.keys(OUTCOME_META).filter(k => outcomes[k]);
   return (
@@ -122,8 +131,33 @@ export default function V2StrategyCompare() {
 
       {data && (
         <>
-          <div className="text-xs text-[var(--color-text-muted)]">
-            基線：{data.base_scenario_name}　·　每戰略 {data.num_runs} 次模擬
+          <div className="p-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg">
+            <div className="text-xs font-medium mb-2">
+              固定基線：{data.base_scenario_name}
+              <span className="text-[var(--color-text-muted)] font-normal">（除 PLA 打法外，以下條件全部不變；每戰略各跑 {data.num_runs} 次取樣）</span>
+            </div>
+            {data.baseline && (
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {[
+                  ['ROC 領導', L(data.baseline.roc_leadership)],
+                  ['後備動員', data.baseline.reserve_mobilized ? '已動員' : '未動員'],
+                  ['彈藥', `${data.baseline.ammo_days} 天`],
+                  ['燃料', `${data.baseline.fuel_days} 天`],
+                  ['美日支援', L(data.baseline.us_support)],
+                  ['PLA 奇襲', L(data.baseline.pla_surprise)],
+                  ['PLA 領導', L(data.baseline.pla_leadership)],
+                  ['季節', L(data.baseline.season)],
+                ].map(([k, v]) => (
+                  <span key={k} className="px-2 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-border)]">
+                    <span className="text-[var(--color-text-muted)]">{k} </span>
+                    <span className="font-medium">{v}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="text-[11px] text-[var(--color-text-muted)] mt-2">
+              此基線刻意偏 PLA（弱 ROC、無美援、高奇襲），讓各打法的差異最明顯——故稱「示範」基線。
+            </div>
           </div>
 
           {/* 各戰略結局分布 */}

@@ -1,5 +1,5 @@
 # 🗺️ 台海兵棋推演系統
-### Taiwan Strait Wargame Simulation — v4.0
+### Taiwan Strait Wargame Simulation — mvp-clean
 
 > **不是遊戲。是決策工具。**
 > 用統計方法回答那個沒有人敢正面回答的問題：台海衝突，誰會贏？
@@ -214,7 +214,7 @@ npm run dev
 ---
 
 # 🗺️ Taiwan Strait Wargame Simulation
-### v4.0 — Quantified Conflict Analysis
+### mvp-clean — Quantified Conflict Analysis
 
 > **Not a game. A decision-support tool.**
 > Using statistical simulation to answer the question no one dares answer directly: who wins a Taiwan Strait conflict?

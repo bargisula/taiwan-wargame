@@ -37,6 +37,9 @@ Thumbs.db
 *.log
 *.tmp
 
+# CLI 產出的報告草稿（要發布哪份自己 git add -f）
+reports/
+
 # Internal / debug files
 test_debug.py
 test_navy*.py

@@ -2,7 +2,11 @@
 ### Taiwan Strait Wargame Simulation — v4.0
 
 > **不是遊戲。是決策工具。**
-> 用統計方法與強化學習，回答那個沒有人敢正面回答的問題：台海衝突，誰會贏？
+> 用統計方法回答那個沒有人敢正面回答的問題：台海衝突，誰會贏？
+
+> **這是精簡版（mvp-clean 分支）**：只保留「情境輸入 → 戰鬥引擎 → 蒙地卡羅」這條最小可信路徑，
+> 拿掉了 RL 強化學習分析（黑箱，跟「方法論透明」的目標衝突）與情報知識庫（跟兵推無關的獨立功能）。
+> 這兩塊功能完整保留在 `engine-credibility-foundation` 分支，之後有需要可以再接回來。
 
 ---
 
@@ -10,7 +14,7 @@
 
 把台海衝突從「政治口號」變成「可量化的分析」。
 
-系統模擬兩棲登陸、空海交戰、後勤消耗、能源封鎖、國際介入、核武脅迫的完整作戰流程。透過蒙地卡羅統計跑出勝率分布，再用強化學習讓 AI 自己找出雙方的最優策略——包括那些人類指揮官可能沒想到的打法。
+系統模擬兩棲登陸、空海交戰、後勤消耗、能源封鎖、國際介入、核武脅迫的完整作戰流程。透過蒙地卡羅統計跑出勝率分布，每個決策規則都寫在可審閱的設定檔裡，不是黑箱模型。
 
 **輸出的不是預測，是機率與條件。** 改變一個假設，勝率立刻重新計算。
 
@@ -35,20 +39,6 @@
 ### 📋 情境管理（33 個預設情境）
 從 2024 封鎖演習到 2027 全面登陸，涵蓋主流評估框架。
 支援自訂情境參數，可調整 PLA 兵力投入規模、颱風季節、美日介入假設。
-
-### 🤖 RL 作戰分析（三種模式）
-
-**模式A — ROC 藍隊**
-AI 扮演 ROC 指揮官，對抗 PLA 固定規則，學出最優防禦策略組合。
-結果：哪種防禦指令序列讓 ROC 勝率最高。
-
-**模式B — PLA 紅隊**
-AI 扮演 PLA 指揮官，對抗 ROC 現有規則，系統性找出防線漏洞。
-結果：ROC 現有規則的弱點在哪裡、哪些單位最容易被集中打擊。
-
-**模式C — 交替對戰（Iterated Best Response）**
-PLA 與 ROC 的 AI 輪流學習，每輪對方策略凍結。
-觀察雙方勝率是否收斂，或持續零和震盪——兩種結果都有分析價值。
 
 ### 🗺️ 互動式戰場地圖
 GeoJSON 台灣地圖，標示雙方部隊位置、關鍵設施（機場、軍港、雷達、飛彈基地）、區域戰力分布。
@@ -89,27 +79,39 @@ GeoJSON 台灣地圖，標示雙方部隊位置、關鍵設施（機場、軍港
 
 ## 基準情境統計結果
 
-```
-情境：baseline_2026（200 次蒙地卡羅）
-ROC 勝率：62.5% ± 3.4%
-PLA 勝率：37.5%
-平均持續：18.3 天
-```
+不在這裡放死數字——**引擎還在調整，寫死的數字會像上一版一樣過時**。
+自己跑一次，30 秒內拿到當下版本的真實結果（見下方快速啟動）。
 
 ---
 
 ## 快速啟動
 
+### 方式一：CLI（跑分析、寫報告用這個）
+
+**前置需求**：Python 3.11+
+
+```bash
+cd taiwan-wargame
+pip install -r backend/requirements.txt
+python run.py backend/scenarios/baseline_2026.yaml --runs 200 --seed 42
+```
+
+輸出：終端機摘要 + `reports/` 底下一份 JSON（完整統計，供重現驗證）
+與一份 Markdown（可直接貼進報告的摘要草稿，含情境設定/方法論/結果/侷限）。
+
+固定 `--seed` 才能重現同一組結果；不指定則每次跑會有正常的蒙地卡羅抽樣誤差。
+
+### 方式二：完整互動網頁（探索情境、視覺化用）
+
 **前置需求**：Python 3.11+、Node.js 18+
 
 ```bash
 # 後端
-cd taiwan-wargame
 pip install -r backend/requirements.txt
 uvicorn backend.main:app --reload --port 8000
 
 # 前端（另開終端機）
-cd taiwan-wargame/frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -122,7 +124,6 @@ npm run dev
 
 - **後端**：Python 3.11 · FastAPI · Pydantic · DuckDB · NumPy · PyYAML
 - **前端**：React 18 · Vite · Tailwind CSS · Recharts
-- **RL**：REINFORCE Policy Gradient · NumPy（無需 PyTorch）
 - **地圖**：GeoJSON（台灣行政區 + 關鍵設施圖層）
 
 ---
@@ -138,7 +139,12 @@ npm run dev
 ### v4.0 — Quantified Conflict Analysis
 
 > **Not a game. A decision-support tool.**
-> Using statistical simulation and reinforcement learning to answer the question no one dares answer directly: who wins a Taiwan Strait conflict?
+> Using statistical simulation to answer the question no one dares answer directly: who wins a Taiwan Strait conflict?
+
+> **This is the mvp-clean branch**: only the minimal credible path — scenario input →
+> combat engine → Monte Carlo. Reinforcement-learning analysis (a black box, at odds with
+> the transparency goal) and the intel database (an unrelated feature) are cut here, but
+> fully intact on the `engine-credibility-foundation` branch if needed later.
 
 ---
 
@@ -146,7 +152,7 @@ npm run dev
 
 It turns geopolitical rhetoric into quantifiable analysis.
 
-The system simulates the full arc of a cross-strait military conflict — amphibious landings, air-naval combat, logistics attrition, energy blockades, international intervention, and nuclear coercion. Monte Carlo statistics produce win-rate distributions. Reinforcement learning lets AI discover optimal strategies for both sides — including moves human commanders might never consider.
+The system simulates the full arc of a cross-strait military conflict — amphibious landings, air-naval combat, logistics attrition, energy blockades, international intervention, and nuclear coercion. Monte Carlo statistics produce win-rate distributions, and every decision rule lives in a reviewable config file, not a black box.
 
 **The output isn't a prediction. It's probability and conditions.** Change one assumption, and the win rate recalculates immediately.
 
@@ -171,20 +177,6 @@ Multi-variable scenario switching with instant result comparison.
 ### 📋 Scenario Management (33 presets)
 From the 2024 blockade exercises to full-scale 2027 amphibious invasion — covering mainstream analytical frameworks.
 Fully customizable: PLA force commitment level, typhoon season, US-Japan intervention assumptions.
-
-### 🤖 RL Combat Analysis (3 Modes)
-
-**Mode A — ROC Blue Team**
-AI plays ROC commander against fixed PLA rules, learning the optimal defensive strategy sequence.
-Output: which combination of defensive decisions maximizes ROC win rate.
-
-**Mode B — PLA Red Team**
-AI plays PLA commander against existing ROC rules, systematically probing for defensive gaps.
-Output: weaknesses in ROC's current rule-based behavior — which units get focused down, which decisions fail under pressure.
-
-**Mode C — Iterated Best Response**
-PLA and ROC AIs take turns learning, with the opponent's strategy frozen each round.
-Observe whether win rates converge to equilibrium or continue zero-sum oscillation — both results are analytically meaningful.
 
 ### 🗺️ Interactive Battlefield Map
 GeoJSON Taiwan map with unit positions, key facilities (airfields, naval bases, radar stations, missile sites), and regional force distribution.
@@ -225,27 +217,42 @@ Layered display: core strategic facilities shown by default, secondary targets r
 
 ## Baseline Scenario Results
 
-```
-Scenario: baseline_2026 (200 Monte Carlo runs)
-ROC Win Rate:  62.5% ± 3.4%
-PLA Win Rate:  37.5%
-Avg Duration:  18.3 days
-```
+No hardcoded numbers here — **the engine is still being refined, and a pinned number goes
+stale exactly like the last one did**. Run it yourself and get the current build's real
+output in under a minute (see Quick Start below).
 
 ---
 
 ## Quick Start
 
+### Option 1: CLI (use this for analysis / report writing)
+
+**Requirements**: Python 3.11+
+
+```bash
+cd taiwan-wargame
+pip install -r backend/requirements.txt
+python run.py backend/scenarios/baseline_2026.yaml --runs 200 --seed 42
+```
+
+Outputs a terminal summary plus, under `reports/`, a JSON file (full stats, for
+reproducibility) and a Markdown file (a report-ready draft with scenario setup,
+methodology, results, and limitations).
+
+Pin `--seed` to reproduce the exact same result; omit it and reruns will show normal
+Monte Carlo sampling variance.
+
+### Option 2: Full interactive web app (for exploring scenarios visually)
+
 **Requirements**: Python 3.11+, Node.js 18+
 
 ```bash
 # Backend
-cd taiwan-wargame
 pip install -r backend/requirements.txt
 uvicorn backend.main:app --reload --port 8000
 
 # Frontend (separate terminal)
-cd taiwan-wargame/frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -258,7 +265,6 @@ Open `http://localhost:5173` in your browser.
 
 - **Backend**: Python 3.11 · FastAPI · Pydantic · DuckDB · NumPy · PyYAML
 - **Frontend**: React 18 · Vite · Tailwind CSS · Recharts
-- **RL**: REINFORCE Policy Gradient · NumPy (no PyTorch required)
 - **Map**: GeoJSON (Taiwan administrative regions + key facilities layer)
 
 ---

@@ -7,7 +7,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.api.scenarios import router as scenarios_router
 from backend.api.simulation import router as simulation_router
 from backend.api.analysis import router as analysis_router
-from backend.api.intel import router as intel_router
 from backend.data.database import init_db
 
 from pathlib import Path
@@ -41,7 +40,6 @@ app.add_middleware(
 app.include_router(scenarios_router)
 app.include_router(simulation_router)
 app.include_router(analysis_router)
-app.include_router(intel_router)
 
 
 @app.get("/api/geojson/taiwan")

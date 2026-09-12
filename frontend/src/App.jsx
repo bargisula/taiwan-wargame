@@ -7,11 +7,9 @@ import SimulationPage from './pages/Simulation';
 import MonteCarloPage from './pages/MonteCarlo';
 import AnalysisPage from './pages/Analysis';
 import MethodologyPage from './pages/Methodology';
-import IntelDatabasePage from './pages/IntelDatabase';
 import DesertStormPage from './pages/DesertStorm';
 import GroundCombatPage from './pages/GroundCombat';
 import MiddleEastPage from './pages/MiddleEast';
-import RLPage from './pages/RL';
 import V2Layout from './pages/v2/V2Layout';
 import V2Overview from './pages/v2/V2Overview';
 import V2Simulation from './pages/v2/V2Simulation';
@@ -48,11 +46,9 @@ function LabLayout() {
               <NavItem to="/simulation">戰鬥模擬</NavItem>
               <NavItem to="/monte-carlo">蒙地卡羅</NavItem>
               <NavItem to="/analysis">進階分析</NavItem>
-              <NavItem to="/intel">情報庫</NavItem>
               <NavItem to="/desert-storm">沙漠風暴</NavItem>
               <NavItem to="/ground-combat">地面作戰</NavItem>
               <NavItem to="/middle-east">中東戰場</NavItem>
-              <NavItem to="/rl">強化學習</NavItem>
               <NavItem to="/methodology">方法論</NavItem>
             </nav>
           </div>
@@ -86,11 +82,9 @@ export default function App() {
         <Route path="/simulation" element={<SimulationPage />} />
         <Route path="/monte-carlo" element={<MonteCarloPage />} />
         <Route path="/analysis" element={<AnalysisPage />} />
-        <Route path="/intel" element={<IntelDatabasePage />} />
         <Route path="/desert-storm" element={<DesertStormPage />} />
         <Route path="/ground-combat" element={<GroundCombatPage />} />
         <Route path="/middle-east" element={<MiddleEastPage />} />
-        <Route path="/rl" element={<RLPage />} />
         <Route path="/methodology" element={<MethodologyPage />} />
       </Route>
 
@@ -108,7 +102,6 @@ export default function App() {
         <Route path="sensitivity" element={<V2Sensitivity />} />
         <Route path="blockade" element={<V2Blockade />} />
         <Route path="damage" element={<V2Damage />} />
-        <Route path="intel" element={<IntelDatabasePage />} />
         <Route path="methodology" element={<MethodologyPage />} />
       </Route>
     </Routes>

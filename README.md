@@ -84,6 +84,84 @@ GeoJSON 台灣地圖，標示雙方部隊位置、關鍵設施（機場、軍港
 
 ---
 
+## 情境參數說明（`backend/scenarios/*.yaml`）
+
+一個情境檔案就是「情境輸入」，決定了模擬裡**什麼會固定不變**（跟隨機種子相對，見下一節）。分五大區塊：
+
+### `roc_preparation` — ROC 戰備狀態
+
+| 欄位 | 型別 / 可選值 | 說明 |
+|---|---|---|
+| `mine_density` | 0–100 | 佈雷密度 |
+| `mine_type` | `ANTI_TANK` / `ANTI_PERSONNEL` / `MIXED` | 地雷類型 |
+| `reserve_mobilized` | bool | 預備役是否動員 |
+| `ammo_stockpile_days` | 0–365 | 彈藥儲備天數 |
+| `fuel_reserve_days` | 0–365 | 燃料儲備天數 |
+| `leadership` | `WEAK` / `MODERATE` / `STRONG` | 領導風格；`WEAK`=士氣低、未及動員，`STRONG`=士氣高、提前動員 |
+| `intelligence.quality` | 0.0–1.0 | 情報品質，影響命中率 |
+
+### `pla_initial` — PLA 開戰設定
+
+| 欄位 | 型別 / 可選值 | 說明 |
+|---|---|---|
+| `strategy` | `AMPHIBIOUS_ASSAULT` / `BLOCKADE` / `MISSILE_COERCION` / `MISSILE_STRIKE` / `DECAPITATION` / `HYBRID` | 決定走哪條戰役路徑（見下方「戰鬥引擎」）與目標選擇權重 |
+| `campaign_plan` | `DIRECT_NORTH` / `DIRECT_CENTRAL` / `DIRECT_SOUTH` / `PINCER` / `ENVELOPMENT` | 登陸方向 |
+| `surprise_level` | `NONE` / `LOW` / `MEDIUM` / `HIGH` | 突襲程度 |
+| `leadership` | `CONSERVATIVE` / `CALCULATED` / `AGGRESSIVE` | `CONSERVATIVE`=飛彈強度低只打一波，`AGGRESSIVE`=強度高、多波次 |
+| `intelligence.quality` | 0.0–1.0 | 情報品質 |
+
+### `third_party` — 外部因素
+
+| 欄位 | 型別 / 可選值 | 說明 |
+|---|---|---|
+| `us_japan_support.level` | `NONE` / `SYMBOLIC` / `LIGHT` / `MEDIUM` / `HEAVY` / `DIRECT` | 美日支援等級 |
+| `us_japan_support.intervention_day` | int / null | 第幾天介入；null 表示不介入 |
+| `international_sanctions` | `NONE` / `MODERATE` / `SEVERE` | `SEVERE` 讓 PLA 補給×0.5、武器庫存×0.8 |
+
+### `environment` / `events`
+
+| 欄位 | 型別 / 可選值 | 說明 |
+|---|---|---|
+| `environment.season` | `SPRING` / `SUMMER` / `AUTUMN` / `WINTER` | 季節，影響颱風機率等 |
+| `events.random_events_enabled` | bool | 是否開啟隨機事件（見下方國際停火機制） |
+| `events.typhoon_probability` | 0.0–1.0 | 颱風機率 |
+
+**完整欄位定義**以 `backend/data/models/scenario.py` 的 Pydantic model 為準——這份 README 是人看的摘要，程式碼才是唯一真相來源。
+
+---
+
+## 什麼會變、什麼不會變（蒙地卡羅方法論）
+
+這是寫報告時最常被問、也最容易被誤解的一點：**跑 N 次模擬，情境參數（上面那一整節）全部固定不變，唯一變動的是亂數種子**。
+
+- 種子只驅動模擬過程裡的隨機成分：目標選擇的加權隨機（見下方戰鬥引擎）、隨機事件是否觸發（如颱風、國際停火）
+- 種子不會改變任何情境假設——不會讓 PLA 換戰略、不會讓美日突然介入
+- 固定種子（`--seed`）可以完全重現同一組結果；不指定則每次跑都會有正常的抽樣誤差
+- `run.py` 產出的 `_runs.csv` 會列出每一次模擬用的實際種子，方便回頭核對
+
+---
+
+## 戰鬥引擎＝方法論（`backend/config/*.yaml`）
+
+這個系統刻意不把「戰鬥引擎怎麼算」寫成另一份會過時的說明文件——**引擎讀的設定檔，本身就是方法論**，改規則就是改這幾份 YAML，不用另外维护文件跟程式碼的一致性。
+
+### `behavior_config.yaml` — 目標選擇 / 撤退
+
+- `target_selection.weights`：五個加權維度（threat 威脅／vulnerability 脆弱度／proximity 距離／matchup 兵種對戰／strategic 戰略價值），決定攻擊方怎麼選目標
+- `target_selection_by_strategy`：PLA 六種戰略各自覆蓋一組權重——封鎖打後勤、斬首打指揮所、登陸打灘岸弱點，不是全部戰略共用同一套打法
+- `retreat`：撤退門檻（兵力/士氣低於閾值）與撤退機率
+- `presets`：指揮風格範本（aggressive/defensive/opportunistic/balanced），供未來擴充用，目前未接進戰略邏輯
+
+### `victory_config.yaml` — 11 種結局判定
+
+依優先序檢查（先觸發者勝出）：殲滅 → 首都淪陷 → 灘頭建立 → 士氣崩潰 → 補給崩潰 → 封鎖民心崩潰 → 政治瓦解（斬首）→ 經濟投降（封鎖）→ 核威懾停火 → 南北對峙 → 撐過時限，每個條件的門檻數字都在這份檔案裡，不是寫死在程式碼中間。
+
+### `terrain_config.yaml` — 地形與區域
+
+台灣五大區域（NORTH/CENTRAL/SOUTH/EAST/ISLANDS）的地形類型與防禦倍率，決定戰力在不同區域的修正係數。
+
+---
+
 ## 快速啟動
 
 ### 方式一：CLI（跑分析、寫報告用這個）
@@ -96,8 +174,8 @@ pip install -r backend/requirements.txt
 python run.py backend/scenarios/baseline_2026.yaml --runs 200 --seed 42
 ```
 
-輸出：終端機摘要 + `reports/` 底下一份 JSON（完整統計，供重現驗證）
-與一份 Markdown（可直接貼進報告的摘要草稿，含情境設定/方法論/結果/侷限）。
+輸出：終端機摘要 + `reports/` 底下三份檔案——JSON（完整統計＋固定參數＋每次模擬原始資料）、
+CSV（每次模擬一列，種子/結局/持續天數等，供自行核對彙總數字）、Markdown（可直接貼進報告的摘要草稿）。
 
 固定 `--seed` 才能重現同一組結果；不指定則每次跑會有正常的蒙地卡羅抽樣誤差。
 
@@ -223,6 +301,63 @@ output in under a minute (see Quick Start below).
 
 ---
 
+## Scenario Parameters (`backend/scenarios/*.yaml`)
+
+A scenario file is the "scenario input" — it fixes everything that stays **constant**
+across a Monte Carlo run (as opposed to the random seed, see next section). Five blocks:
+
+- **`roc_preparation`**: mine density/type, reserve mobilization, ammo/fuel stockpile
+  days, leadership style (`WEAK`/`MODERATE`/`STRONG`), intelligence quality
+- **`pla_initial`**: `strategy` (`AMPHIBIOUS_ASSAULT` / `BLOCKADE` / `MISSILE_COERCION` /
+  `MISSILE_STRIKE` / `DECAPITATION` / `HYBRID` — this picks which campaign path and target-
+  selection weights apply, see Combat Engine below), campaign plan (landing direction),
+  surprise level, leadership style (`CONSERVATIVE`/`CALCULATED`/`AGGRESSIVE`)
+- **`third_party`**: US-Japan support level (`NONE` through `DIRECT`) and intervention day,
+  international sanctions level
+- **`environment`**: season (affects typhoon probability etc.)
+- **`events`**: whether random events are enabled, typhoon probability
+
+**Full field definitions live in the Pydantic models** (`backend/data/models/scenario.py`)
+— this README is a human-readable summary; the code is the single source of truth.
+
+---
+
+## What Varies, What Doesn't (Monte Carlo Methodology)
+
+The question every report needs to answer, and the one most often misunderstood:
+**across N runs, every scenario parameter above is held fixed. The only thing that
+varies is the random seed.**
+
+- The seed only drives the simulation's stochastic components: weighted target selection
+  (see Combat Engine below) and whether random events fire (e.g. typhoons, the
+  international-ceasefire event)
+- It never changes any scenario assumption — it can't make PLA switch strategy or cause
+  US-Japan to suddenly intervene
+- Pin `--seed` to reproduce the exact same result; omit it and each run shows normal
+  sampling variance
+- `run.py`'s `_runs.csv` output lists the actual seed used per run, so you can audit it
+
+---
+
+## The Combat Engine *Is* the Methodology (`backend/config/*.yaml`)
+
+This system deliberately doesn't maintain a separate "how the engine works" document that
+would drift out of sync with the code. **The config files the engine reads are the
+methodology** — changing the rules means editing these YAML files, not two things at once.
+
+- **`behavior_config.yaml`**: target-selection weights (threat / vulnerability /
+  proximity / matchup / strategic value) and, per PLA strategy, an override profile —
+  blockade prioritizes logistics, decapitation prioritizes command targets, amphibious
+  assault prioritizes weak beachhead targets. Also defines retreat thresholds.
+- **`victory_config.yaml`**: all 11 outcome conditions, checked in priority order
+  (annihilation → capital fall → beachhead secured → morale collapse → supply collapse →
+  blockade collapse → political collapse → economic surrender → nuclear coercion →
+  north-south stalemate → time exhaustion), every threshold externalized, not buried in code.
+- **`terrain_config.yaml`**: Taiwan's five regions (NORTH/CENTRAL/SOUTH/EAST/ISLANDS),
+  terrain types, and defensive multipliers.
+
+---
+
 ## Quick Start
 
 ### Option 1: CLI (use this for analysis / report writing)
@@ -235,9 +370,10 @@ pip install -r backend/requirements.txt
 python run.py backend/scenarios/baseline_2026.yaml --runs 200 --seed 42
 ```
 
-Outputs a terminal summary plus, under `reports/`, a JSON file (full stats, for
-reproducibility) and a Markdown file (a report-ready draft with scenario setup,
-methodology, results, and limitations).
+Outputs a terminal summary plus three files under `reports/`: a JSON file (full stats +
+fixed parameters + every individual run's raw data), a CSV (one row per run — seed,
+outcome, duration, etc. — for auditing the aggregates yourself), and a Markdown file
+(a report-ready draft with scenario setup, methodology, results, and limitations).
 
 Pin `--seed` to reproduce the exact same result; omit it and reruns will show normal
 Monte Carlo sampling variance.

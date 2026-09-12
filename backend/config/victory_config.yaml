@@ -91,6 +91,14 @@ conditions:
     outcome: NUCLEAR_COERCION      # ambiguous
     description: "核武使用迫使國際社會介入，停火談判在核陰影下展開"
 
+  # ── 新增：國際停火（第三方介入）────────────────────────────────────────
+  international_ceasefire:
+    enabled: true
+    required_event: EVT_UN_CEASEFIRE  # 聯合國停火壓力事件已觸發
+    min_days: 28                      # 與事件本身的 day_min 一致
+    outcome: INTERNATIONAL_CEASEFIRE
+    description: "聯合國停火壓力下，交戰雙方在第三方斡旋下達成停火協議"
+
   stalemate:
     enabled: true               # 以上都不符合 → 外交停火或僵持
     outcome: NEGOTIATED_CEASEFIRE  # 優先使用外交停火名稱

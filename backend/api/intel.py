@@ -113,7 +113,15 @@ def create_article(body: ArticleCreate):
     if not body.content.strip():
         raise HTTPException(400, "content 不能為空")
 
-    tagged = analyze_article(body.content)
+    # 取得資料庫中已有的自訂分類，讓 LLM 可以引用
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT DISTINCT category FROM news_articles WHERE category != ''").fetchall()
+        extra_categories = [r["category"] for r in rows]
+    finally:
+        conn.close()
+
+    tagged = analyze_article(body.content, extra_categories=extra_categories)
 
     conn = get_connection()
     try:
@@ -259,21 +267,28 @@ def get_facets():
 
 @router.post("/chat")
 def chat(body: ChatRequest):
-    """RAG 對話：依篩選條件撈相關文章，送 Groq 回答。"""
+    """RAG 對話：取全部文章送 Groq，讓 LLM 自行判斷相關性。"""
     if not body.question.strip():
         raise HTTPException(400, "question 不能為空")
 
     conn = get_connection()
     try:
-        articles = _search_articles(
-            conn,
-            keyword=body.question,
-            tags=body.tags,
-            units=body.units,
-            weapons=body.weapons,
-            bases=body.bases,
-            tactics=body.tactics,
-        )
+        # 有篩選條件時先過濾，否則拉全部（個人知識庫筆數有限，交給 Groq 判斷相關性）
+        has_filter = any([body.tags, body.units, body.weapons, body.bases, body.tactics])
+        if has_filter:
+            articles = _search_articles(
+                conn,
+                tags=body.tags,
+                units=body.units,
+                weapons=body.weapons,
+                bases=body.bases,
+                tactics=body.tactics,
+            )
+        else:
+            rows = conn.execute(
+                "SELECT * FROM news_articles ORDER BY importance DESC, created_at DESC LIMIT 50"
+            ).fetchall()
+            articles = [_row_to_dict(r) for r in rows]
     finally:
         conn.close()
 

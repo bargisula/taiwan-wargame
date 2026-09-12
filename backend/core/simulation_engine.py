@@ -80,6 +80,23 @@ class SimulationEngine:
         }.get(self._strategy_val, 30)
         self.max_turns = self._campaign_max_days * self.turns_per_day
 
+        # ── 目標選擇跟 PLA 戰略掛鉤 ─────────────────────────────────────────
+        # 修正前：select_target() 不論戰略都吃同一份 behavior_config.weights，
+        # 導致「所有情境 PLA 打法都一樣」。這裡依 self._strategy_val 查
+        # target_selection_by_strategy 的對應權重，疊到 behavior_config 的副本上，
+        # 只給 PLA 用；ROC 沒有戰略欄位，仍用原本的預設 behavior_config。
+        strategy_override = self.behavior_config.get("target_selection_by_strategy", {}).get(self._strategy_val)
+        if strategy_override:
+            self._pla_behavior_config = {
+                **self.behavior_config,
+                "target_selection": {
+                    **self.behavior_config.get("target_selection", {}),
+                    **strategy_override,
+                },
+            }
+        else:
+            self._pla_behavior_config = self.behavior_config
+
         self.ammo_rates = self.config.get("ammo_consumption", {})
         self.passive_drain = self.config.get("passive_ammo_drain", 0.002)
         self.missile_cfg = self.config.get("missile", {})
@@ -534,9 +551,10 @@ class SimulationEngine:
             if region_filtered:
                 filtered = region_filtered
 
+        cfg = self._pla_behavior_config if attacker.side == Side.PLA else self.behavior_config
         return select_target(
             attacker, filtered,
-            self.behavior_config, self.matchup_matrix,
+            cfg, self.matchup_matrix,
         )
 
     def _filter_by_pla_rl_priority(self, candidates: list[Unit], priority: str) -> list[Unit]:

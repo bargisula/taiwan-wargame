@@ -8,39 +8,37 @@ const REGION_COLORS = {
 const LABELS = { NORTH: '北部', CENTRAL: '中部', SOUTH: '南部', EAST: '東部', ISLANDS: '離島' };
 const LOC_COLORS = { COMMAND: '#fbbf24', AIRFIELD: '#38bdf8', NAVAL: '#a78bfa', RADAR: '#34d399', MISSILE: '#f87171' };
 
-// ── Key locations with spread directions ──────────────────────────────────
-const KEY_LOCATIONS = [
-  { name: '總統府',     lat: 25.0400, lng: 121.5119, type: 'COMMAND',  dir: 'NE' },
+// ── Key locations: tier 1 = 預設顯示，tier 2 = 縮放後才顯示 ──────────────
+// tier 1：約 12 個核心戰略設施
+const KEY_LOCATIONS_T1 = [
   { name: '衡山指揮所', lat: 25.0295, lng: 121.5380, type: 'COMMAND',  dir: 'E' },
-  { name: '國防部',     lat: 25.0340, lng: 121.5200, type: 'COMMAND',  dir: 'SE' },
-  { name: '松山機場',   lat: 25.0694, lng: 121.5525, type: 'AIRFIELD', dir: 'NE' },
   { name: '桃園機場',   lat: 25.0797, lng: 121.2342, type: 'AIRFIELD', dir: 'NW' },
   { name: '清泉崗基地', lat: 24.2647, lng: 120.6208, type: 'AIRFIELD', dir: 'W' },
   { name: '佳山基地',   lat: 24.0230, lng: 121.6130, type: 'AIRFIELD', dir: 'E' },
   { name: '左營軍港',   lat: 22.7002, lng: 120.2820, type: 'NAVAL',    dir: 'W' },
   { name: '基隆港',     lat: 25.1330, lng: 121.7400, type: 'NAVAL',    dir: 'NE' },
-  { name: '蘇澳軍港',  lat: 24.5946, lng: 121.8570, type: 'NAVAL',    dir: 'E' },
-  { name: '新竹基地',   lat: 24.8180, lng: 120.9390, type: 'AIRFIELD', dir: 'W' },
-  { name: '台南基地',   lat: 22.9504, lng: 120.2056, type: 'AIRFIELD', dir: 'SW' },
+  { name: '蘇澳軍港',   lat: 24.5946, lng: 121.8570, type: 'NAVAL',    dir: 'E' },
   { name: '樂山雷達',   lat: 24.6890, lng: 121.2360, type: 'RADAR',    dir: 'SE' },
   { name: '九鵬基地',   lat: 22.0730, lng: 120.8590, type: 'MISSILE',  dir: 'SE' },
-  { name: '核二廠',     lat: 25.2880, lng: 121.5860, type: 'POWER', dir: 'NE' },
-  { name: '林口發電廠', lat: 25.1280, lng: 121.2920, type: 'POWER', dir: 'NW' },
-  { name: '大潭電廠', lat: 25.0490, lng: 121.0380, type: 'POWER', dir: 'NW' },
-  { name: '台中發電廠', lat: 24.2110, lng: 120.4810, type: 'POWER', dir: 'W' },
-  { name: '興達電廠', lat: 22.8600, lng: 120.1980, type: 'POWER', dir: 'SW' },
-  { name:'桃園油庫', lat:25.0320, lng:121.3000, type:'FUEL', dir:'NW' },
-  { name:'高雄煉油廠', lat:22.7200, lng:120.3000, type:'FUEL', dir:'W' },
-  { name:'台中LNG站', lat:24.2300, lng:120.5000, type:'FUEL', dir:'W' },
-  { name:'淡水海纜站', lat:25.1800, lng:121.4400, type:'CYBER', dir:'NW' },
-  { name:'枋山海纜站', lat:22.2600, lng:120.6500, type:'CYBER', dir:'S' },
-  { name:'頭城海纜站', lat:24.8600, lng:121.8300, type:'CYBER', dir:'E' },
-  { name:'嘉義機場', lat:23.4618, lng:120.3928, type:'AIRFIELD', dir:'W' },
-  { name:'龍潭超高壓變電所', lat:24.8650, lng:121.2160, type:'POWER_GRID', dir:'NW' },
-  { name:'中寮超高壓變電所', lat:23.8800, lng:120.7700, type:'POWER_GRID', dir:'W' },
-  { name:'大林超高壓變電所', lat:22.6200, lng:120.3000, type:'POWER_GRID', dir:'SW' },
-  { name:'林口油庫', lat:25.1200, lng:121.2900, type:'FUEL', dir:'NW' },
-  { name:'台中油庫', lat:24.2200, lng:120.5300, type:'FUEL', dir:'W' },
+  { name: '台南基地',   lat: 22.9504, lng: 120.2056, type: 'AIRFIELD', dir: 'SW' },
+  { name: '新竹基地',   lat: 24.8180, lng: 120.9390, type: 'AIRFIELD', dir: 'W' },
+  { name: '嘉義機場',   lat: 23.4618, lng: 120.3928, type: 'AIRFIELD', dir: 'W' },
+];
+// tier 2：縮放後顯示的次要設施
+const KEY_LOCATIONS_T2 = [
+  { name: '總統府',     lat: 25.0400, lng: 121.5119, type: 'COMMAND',  dir: 'NE' },
+  { name: '國防部',     lat: 25.0340, lng: 121.5200, type: 'COMMAND',  dir: 'SE' },
+  { name: '松山機場',   lat: 25.0694, lng: 121.5525, type: 'AIRFIELD', dir: 'NE' },
+  { name: '核二廠',     lat: 25.2880, lng: 121.5860, type: 'POWER',    dir: 'NE' },
+  { name: '大潭電廠',   lat: 25.0490, lng: 121.0380, type: 'POWER',    dir: 'NW' },
+  { name: '台中發電廠', lat: 24.2110, lng: 120.4810, type: 'POWER',    dir: 'W' },
+  { name: '興達電廠',   lat: 22.8600, lng: 120.1980, type: 'POWER',    dir: 'SW' },
+  { name: '淡水海纜站', lat: 25.1800, lng: 121.4400, type: 'CYBER',    dir: 'NW' },
+  { name: '頭城海纜站', lat: 24.8600, lng: 121.8300, type: 'CYBER',    dir: 'E' },
+  { name: '枋山海纜站', lat: 22.2600, lng: 120.6500, type: 'CYBER',    dir: 'S' },
+  { name: '高雄煉油廠', lat: 22.7200, lng: 120.3000, type: 'FUEL',     dir: 'W' },
+  { name: '龍潭超高壓', lat: 24.8650, lng: 121.2160, type: 'POWER_GRID', dir: 'NW' },
+  { name: '中寮超高壓', lat: 23.8800, lng: 120.7700, type: 'POWER_GRID', dir: 'W' },
 ];
 
 // Direction to offset vector (longer lines for clarity)
@@ -106,7 +104,7 @@ function MilSymbol({ x, y, unit, hovered, onHover, onLeave }) {
   const c = roc ? '#93c5fd' : '#fca5a5';
   const cBright = roc ? '#60a5fa' : '#f87171';
   const bg = roc ? 'rgba(20,50,90,0.95)' : 'rgba(90,20,20,0.95)';
-  const S = 10;
+  const S = 7;  // 縮小：原本 10
   const ECH = { DIVISION:'XX', BRIGADE:'X', REGIMENT:'III', BATTALION:'II', COMPANY:'I' };
   const designation = (unit.name || '').replace(/^(ROC|PLA)\s*/, '');
 
@@ -114,20 +112,24 @@ function MilSymbol({ x, y, unit, hovered, onHover, onLeave }) {
     <g transform={`translate(${x},${y})`}
       onMouseEnter={onHover} onMouseLeave={onLeave}
       style={{ cursor: 'pointer' }}>
-      {/* Echelon */}
-      <text x="0" y={-S/2-2.5} fill={cBright} fontSize="4" textAnchor="middle" fontWeight="bold">
-        {ECH[unit.echelon]||''}
-      </text>
+      {/* Echelon — 只在 hover 時顯示 */}
+      {hovered && (
+        <text x="0" y={-S/2-2} fill={cBright} fontSize="3.5" textAnchor="middle" fontWeight="bold">
+          {ECH[unit.echelon]||''}
+        </text>
+      )}
       {/* Box + symbol */}
       <rect x={-S/2} y={-S/2} width={S} height={S}
-        fill={bg} stroke={cBright} strokeWidth={hovered ? 1.5 : 1} rx="1" />
-      <text x="0" y="0.8" fill={c} fontSize="6" textAnchor="middle" dominantBaseline="middle" fontWeight="bold">
+        fill={bg} stroke={cBright} strokeWidth={hovered ? 1.5 : 0.8} rx="1" />
+      <text x="0" y="0.5" fill={c} fontSize="4.5" textAnchor="middle" dominantBaseline="middle" fontWeight="bold">
         {TYPE_SYMBOLS[unit.unit_type]||'?'}
       </text>
-      {/* Designation */}
-      <text x="0" y={S/2+5} fill="rgba(255,255,255,0.55)" fontSize="3" textAnchor="middle">
-        {designation}
-      </text>
+      {/* Designation — 只在 hover 時顯示 */}
+      {hovered && (
+        <text x="0" y={S/2+4.5} fill="rgba(255,255,255,0.8)" fontSize="3" textAnchor="middle">
+          {designation}
+        </text>
+      )}
     </g>
   );
 }
@@ -194,6 +196,14 @@ export default function TaiwanMap({
   useEffect(() => { fetch('/api/geojson/taiwan').then(r=>r.ok?r.json():null).then(d=>d&&setGj(d)).catch(()=>{}); }, []);
   const bounds = useMemo(() => gj ? getBounds(gj) : null, [gj]);
 
+  // 縮放層級：vb.w 越小 = 放大越多（預設 W=500）
+  const zoomLevel = vb.w < 200 ? 'close' : vb.w < 350 ? 'mid' : 'far';
+  // far: 只顯示 tier1；mid/close: 也顯示 tier2
+  const visibleLocations = useMemo(() => {
+    if (zoomLevel === 'far') return KEY_LOCATIONS_T1;
+    return [...KEY_LOCATIONS_T1, ...KEY_LOCATIONS_T2];
+  }, [zoomLevel]);
+
   // Spread unit positions to avoid overlap
   const spreadUnits = useMemo(() => {
     if (!bounds) return [];
@@ -201,7 +211,7 @@ export default function TaiwanMap({
       const [x, y] = proj(u.longitude, u.latitude, bounds, W, H);
       return { ...u, x, y };
     });
-    return spreadPoints(raw, 15);
+    return spreadPoints(raw, 10);
   }, [units, bounds]);
 
   // Zoom
@@ -280,8 +290,8 @@ export default function TaiwanMap({
             style={{transition:'fill-opacity 0.2s'}}/>;
         })}
 
-        {/* Locations with leader lines */}
-        {layerBase && showKeyLocations && KEY_LOCATIONS.map((loc,i) => {
+        {/* Locations with leader lines — tier 1 always, tier 2 when zoomed */}
+        {layerBase && showKeyLocations && visibleLocations.map((loc,i) => {
           const [x,y] = proj(loc.lng, loc.lat, bounds, W, H);
           return <LocMarker key={`l${i}`} x={x} y={y} loc={loc}/>;
         })}

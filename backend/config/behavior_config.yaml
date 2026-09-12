@@ -48,6 +48,42 @@ strategic_value:
   SUBMARINE: 0.6      # 潛艦
   NAVAL_MINELAYER: 0.3
 
+# ── 目標選擇權重：依 PLA 戰略覆蓋 ──────────────────────────────────────────
+# 修正前：所有戰略共用最上面同一組 target_selection.weights，導致封鎖、斬首、
+# 登陸打法在「打誰」這件事上完全一樣，只差在 campaign-phase gating 決定跑哪些 phase。
+# 這裡讓每種 PLA 戰略在「怎麼選目標」上也不同，貼近 README 對各戰術的描述。
+# 缺的戰略值 fallback 回最上面的預設 weights（見 simulation_engine._pla_target_cfg）。
+target_selection_by_strategy:
+  BLOCKADE:
+    # 封鎖：打後勤/海軍/能源相關目標，不在乎距離（長程封鎖不是抵近清障）
+    weights: { threat: 0.20, vulnerability: 0.30, proximity: 0.10, matchup: 0.15, strategic: 0.25 }
+    concentration: 0.6
+
+  MISSILE_STRIKE:
+    # 飽和飛彈打擊：打威脅最高（防空/飛彈陣地）跟戰略價值目標，不挑軟柿子
+    weights: { threat: 0.40, vulnerability: 0.15, proximity: 0.10, matchup: 0.15, strategic: 0.20 }
+    concentration: 0.75
+
+  MISSILE_COERCION:
+    # 精準脅迫：同飽和打擊邏輯但確定性更高（少數精準目標，不分散火力）
+    weights: { threat: 0.35, vulnerability: 0.15, proximity: 0.10, matchup: 0.10, strategic: 0.30 }
+    concentration: 0.85
+
+  DECAPITATION:
+    # 斬首：專打戰略價值目標（指揮所/政治目標），threat/vulnerability 都讓位
+    weights: { threat: 0.15, vulnerability: 0.15, proximity: 0.10, matchup: 0.10, strategic: 0.50 }
+    concentration: 0.9
+
+  AMPHIBIOUS_ASSAULT:
+    # 兩棲登陸：打灘岸弱點、近距離目標優先（清出登陸走廊），戰略價值權重最低
+    weights: { threat: 0.20, vulnerability: 0.40, proximity: 0.30, matchup: 0.05, strategic: 0.05 }
+    concentration: 0.65
+
+  HYBRID:
+    # 混合戰略：維持最上面的預設均衡權重，不覆蓋
+    weights: { threat: 0.30, vulnerability: 0.35, proximity: 0.20, matchup: 0.10, strategic: 0.05 }
+    concentration: 0.7
+
 # ── 指揮風格預設（可在情境中選擇）──────────────────────────────────────────
 presets:
   aggressive:

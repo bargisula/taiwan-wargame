@@ -11,6 +11,7 @@ sub_regions:
     movement_cost: 1.5
     landing_zone: false
     is_passable: true
+    has_airport: true   # 松山機場
     lat: 25.0478
     lng: 121.5170
     parent_region: "NORTH"
@@ -31,6 +32,7 @@ sub_regions:
     movement_cost: 1.0
     landing_zone: false
     is_passable: true
+    has_airport: true   # 桃園國際機場（主要）
     lat: 24.9892
     lng: 121.3135
     parent_region: "NORTH"
@@ -113,6 +115,7 @@ sub_regions:
     movement_cost: 1.5
     landing_zone: false
     is_passable: true
+    has_airport: true   # 台中清泉崗機場
     lat: 24.1477
     lng: 120.6736
     parent_region: "CENTRAL"
@@ -195,6 +198,7 @@ sub_regions:
     movement_cost: 1.2
     landing_zone: false
     is_passable: true
+    has_airport: true   # 高雄國際機場
     lat: 22.6273
     lng: 120.3014
     parent_region: "SOUTH"
@@ -287,6 +291,7 @@ sub_regions:
     movement_cost: 1.2
     landing_zone: false
     is_passable: true
+    has_airport: true   # 花蓮機場（軍民共用）
     lat: 23.9760
     lng: 121.6040
     parent_region: "EAST"
@@ -297,6 +302,7 @@ sub_regions:
     movement_cost: 1.0
     landing_zone: false
     is_passable: true
+    has_airport: true   # 台東機場
     lat: 22.7550
     lng: 121.1500
     parent_region: "EAST"

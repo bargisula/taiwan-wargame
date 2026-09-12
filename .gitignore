@@ -17,6 +17,12 @@ node_modules/
 dist/
 .vite/
 
+# Secrets
+.env
+
+# Claude Code local tool state (worktrees, session cache)
+.claude/
+
 # OS
 .DS_Store
 Thumbs.db

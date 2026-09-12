@@ -52,6 +52,58 @@ function TagList({ items, color }) {
   );
 }
 
+function CategoryComboBox({ value, onChange, extraOptions = [] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  // 合併預設 + 資料庫裡已有的自訂分類（去重）
+  const allOptions = [...new Set([...CATEGORIES, ...extraOptions])];
+
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <div className="flex">
+        <input
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          onFocus={() => setOpen(true)}
+          placeholder="選擇或輸入自訂分類"
+          className="flex-1 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-l px-2 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+        />
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="px-2 bg-[var(--color-bg)] border border-l-0 border-[var(--color-border)] rounded-r text-gray-400 hover:text-white">
+          ▾
+        </button>
+      </div>
+      {open && (
+        <div className="absolute z-30 w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded mt-0.5 max-h-48 overflow-y-auto shadow-lg">
+          {value.trim() && !allOptions.includes(value.trim()) && (
+            <button type="button"
+              onClick={() => { onChange(value.trim()); setOpen(false); }}
+              className="block w-full text-left px-3 py-1.5 text-sm text-emerald-400 hover:bg-emerald-900/30 border-b border-[var(--color-border)]">
+              + 使用「{value.trim()}」
+            </button>
+          )}
+          {allOptions.map(c => (
+            <button key={c} type="button"
+              onClick={() => { onChange(c); setOpen(false); }}
+              className={`block w-full text-left px-3 py-1.5 text-sm hover:bg-emerald-900/30 ${value === c ? 'text-emerald-400' : 'text-gray-300'}`}>
+              {c}
+              {!CATEGORIES.includes(c) && <span className="ml-1 text-xs text-gray-500">自訂</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MultiSelectInput({ label, options, selected, onChange, color = 'emerald' }) {
   const [input, setInput] = useState('');
   const filtered = options.filter(o =>
@@ -70,11 +122,22 @@ function MultiSelectInput({ label, options, selected, onChange, color = 'emerald
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder={`搜尋${label}…`}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && input.trim() && !selected.includes(input.trim())) {
+              add(input.trim());
+            }
+          }}
+          placeholder={`搜尋或輸入新${label}，Enter 新增`}
           className="w-full bg-[var(--color-bg)] border border-[var(--color-border)] rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500"
         />
-        {input && filtered.length > 0 && (
+        {input && (
           <div className="absolute z-20 w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded mt-0.5 max-h-36 overflow-y-auto">
+            {!selected.includes(input.trim()) && (
+              <button onClick={() => add(input.trim())}
+                className="block w-full text-left px-2 py-1 text-xs hover:bg-emerald-900/30 text-emerald-400 border-b border-[var(--color-border)]">
+                + 新增「{input.trim()}」
+              </button>
+            )}
             {filtered.map(o => (
               <button key={o} onClick={() => add(o)}
                 className="block w-full text-left px-2 py-1 text-xs hover:bg-emerald-900/30 text-gray-300">
@@ -136,10 +199,7 @@ function ArticleModal({ article, facets, onClose, onSave }) {
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">分類</label>
-            <select value={edit.category} onChange={e => setEdit({ ...edit, category: e.target.value })}
-              className="w-full bg-[var(--color-bg)] border border-[var(--color-border)] rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-              {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-            </select>
+            <CategoryComboBox value={edit.category} onChange={v => setEdit({ ...edit, category: v })} extraOptions={facets.categories || []} />
           </div>
           <div>
             <label className="block text-xs text-gray-400 mb-1">重要性</label>
@@ -452,10 +512,10 @@ export default function IntelDatabase() {
                         </div>
                       </td>
                       <td className="px-3 py-2 text-gray-300 whitespace-nowrap">{a.category}</td>
-                      <td className="px-3 py-2"><TagList items={(a.units || []).slice(0, 2)} color="blue" /></td>
-                      <td className="px-3 py-2"><TagList items={(a.weapons || []).slice(0, 2)} color="purple" /></td>
-                      <td className="px-3 py-2"><TagList items={(a.bases || []).slice(0, 2)} color="orange" /></td>
-                      <td className="px-3 py-2"><TagList items={(a.tactics || []).slice(0, 2)} color="red" /></td>
+                      <td className="px-3 py-2"><TagList items={a.units || []} color="blue" /></td>
+                      <td className="px-3 py-2"><TagList items={a.weapons || []} color="purple" /></td>
+                      <td className="px-3 py-2"><TagList items={a.bases || []} color="orange" /></td>
+                      <td className="px-3 py-2"><TagList items={a.tactics || []} color="red" /></td>
                       <td className="px-3 py-2"><Stars n={a.importance} /></td>
                       <td className="px-3 py-2 text-gray-400 whitespace-nowrap">
                         {a.pub_date || a.created_at?.slice(0, 10)}

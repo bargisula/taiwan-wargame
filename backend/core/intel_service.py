@@ -6,7 +6,7 @@ from pathlib import Path
 from groq import Groq
 
 # 載入根目錄 .env
-_env_path = Path(__file__).resolve().parents[3] / ".env"
+_env_path = Path(__file__).resolve().parents[2] / ".env"
 if _env_path.exists():
     for line in _env_path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
@@ -65,13 +65,24 @@ _TAG_SYSTEM = """你是一位專精台海軍事情勢的情報分析師。
 預定標籤清單供參考：""" + "、".join(PREDEFINED_TAGS)
 
 
-def analyze_article(content: str) -> dict:
-    """呼叫 Groq 對文章自動標記，回傳結構化欄位。"""
+def analyze_article(content: str, extra_categories: list[str] | None = None) -> dict:
+    """呼叫 Groq 對文章自動標記，回傳結構化欄位。
+    extra_categories: 資料庫中已有的自訂分類，動態加入 prompt 供 LLM 參考。
+    """
     client = _get_client()
+    system_prompt = _TAG_SYSTEM
+    if extra_categories:
+        custom = [c for c in extra_categories if c not in (
+            "武力展示", "飛彈試射", "兩棲作戰", "空中力量", "海上力量",
+            "陸軍部署", "電子戰", "網路作戰", "外交政治", "經濟制裁",
+            "演習訓練", "武器採購", "後勤補給", "其他"
+        )]
+        if custom:
+            system_prompt += "\n\n使用者已建立的自訂分類（可優先採用）：" + "、".join(custom)
     resp = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=[
-            {"role": "system", "content": _TAG_SYSTEM},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": content[:4000]},
         ],
         temperature=0.1,

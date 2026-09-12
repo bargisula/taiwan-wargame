@@ -95,9 +95,9 @@ class MLAnalyzer:
             for path in self.PARAM_LIST:
                 # 這裡假設參數範圍：density(0-100), days(0-100), quality/prob(0-1)
                 if "density" in path or "days" in path:
-                    val = np.random.uniform(0, 100)
+                    val = int(np.random.uniform(0, 100))
                 else:
-                    val = np.random.uniform(0, 1)
+                    val = round(float(np.random.uniform(0, 1)), 2)
                 
                 self._set_nested_value(current_scenario, path, val)
                 row_x.append(val)

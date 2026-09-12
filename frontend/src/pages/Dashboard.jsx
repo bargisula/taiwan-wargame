@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import TaiwanMap from '../components/TaiwanMap';
 import IslandChainMap from '../components/IslandChainMap';
+import MiddleEastMap from '../components/MiddleEastMap';
 import { useScenarios } from '../hooks/useScenarios';
 
 // Units with well-spaced coordinates + stats for hover tooltip
@@ -35,6 +36,7 @@ const DEMO_UNITS = [
 const MAP_VIEWS = [
   { id: 'taiwan',        label: '台灣本島',   icon: '🏝', desc: '戰術層 · D3 精細投影' },
   { id: 'island-chain',  label: '第一島鏈',   icon: '🌏', desc: '戰略層 · 全域態勢' },
+  { id: 'middle-east',   label: '中東戰爭',   icon: '🛢', desc: '美伊衝突 · 波斯灣態勢' },
 ];
 
 export default function Dashboard() {
@@ -74,6 +76,9 @@ export default function Dashboard() {
           )}
           {activeMap === 'island-chain' && (
             <IslandChainMap />
+          )}
+          {activeMap === 'middle-east' && (
+            <MiddleEastMap />
           )}
         </div>
 

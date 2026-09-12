@@ -29,6 +29,25 @@ class GameState:
     # Event log
     events: list[dict] = field(default_factory=list)
 
+    # ── 跨引擎共用狀態（三引擎皆可讀，由各引擎寫入自己負責的部分）────────────
+
+    # 地面戰節點控制快照：節點 ID → "ATTACKER" | "DEFENDER" | "NEUTRAL"
+    # 由 ground_combat.py 每回合更新
+    node_controls: dict[str, str] = field(default_factory=dict)
+
+    # 節點補給線通斷：節點 ID → True(有補給) | False(斷糧)
+    node_supply_status: dict[str, bool] = field(default_factory=dict)
+
+    # 本回合地面戰引擎產生的事件（供 RL 觀測與日誌用）
+    ground_events: list[dict] = field(default_factory=list)
+
+    # 戰力快照（由 simulation_engine 每回合更新，供 RL observation 用）
+    pla_island_strength: float = 0.0   # PLA 島上 ESTABLISHED 地面部隊合計
+    roc_total_strength: float = 0.0    # ROC 全體殘存部隊合計
+
+    # 情報品質（由 intelligence_system 更新，供地面戰引擎與 RL 讀取）
+    intel_quality: float = 1.0
+
     def apply_scenario_effects(self, support_effects: dict) -> None:
         """Apply initial scenario parameters and support effects to game state."""
         self.support_effects = support_effects
@@ -70,4 +89,9 @@ class GameState:
             "supply_status": self.supply_status,
             "support_effects": self.support_effects,
             "events": self.events,
+            "node_controls": self.node_controls,
+            "node_supply_status": self.node_supply_status,
+            "pla_island_strength": self.pla_island_strength,
+            "roc_total_strength": self.roc_total_strength,
+            "intel_quality": self.intel_quality,
         }

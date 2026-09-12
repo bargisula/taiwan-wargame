@@ -384,12 +384,12 @@ function MLTab({ scenarios }) {
                         <div className="font-mono font-bold text-lg">{c.centroid.survival_days}</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-[var(--color-text-muted)]">ROC殘餘</div>
-                        <div className="font-mono font-bold text-lg">{(c.centroid.roc_total_strength * 100).toFixed(0)}%</div>
+                        <div className="text-[var(--color-text-muted)]">ROC剩餘戰力</div>
+                        <div className="font-mono font-bold text-lg">{c.centroid.roc_total_strength.toFixed(1)}</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-[var(--color-text-muted)]">PLA殘餘</div>
-                        <div className="font-mono font-bold text-lg">{(c.centroid.pla_total_strength * 100).toFixed(0)}%</div>
+                        <div className="text-[var(--color-text-muted)]">PLA剩餘戰力</div>
+                        <div className="font-mono font-bold text-lg">{c.centroid.pla_total_strength.toFixed(1)}</div>
                       </div>
                     </div>
                   </div>
@@ -408,68 +408,116 @@ function MethodologyPanel() {
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-6 space-y-5 text-sm leading-relaxed">
       <h3 className="text-base font-bold text-blue-400">分析方法論說明</h3>
-      <p className="text-[var(--color-text-muted)]">
-        本頁三種分析均基於蒙地卡羅模擬（MC）的統計方法，不使用 PyTorch 或神經網路。
-        分析模組透過大量重複模擬，用統計方法找出參數影響與失敗模式。
-      </p>
 
-      <div className="border-t border-[var(--color-border)] pt-4">
-        <h4 className="font-bold text-emerald-400 mb-2">📈 敏感度分析（Sensitivity Analysis）</h4>
-        <p className="text-[var(--color-text-muted)]">
-          選擇一個參數（例如佈雷密度），從最小值掃到最大值，每個值跑 N 場蒙地卡羅模擬，記錄勝率。
-          畫出「參數值 vs 勝率」折線圖，藍色帶狀是 95% 信賴區間。
-        </p>
-        <div className="mt-2 bg-[#0d1117] rounded p-3 font-mono text-xs text-[var(--color-text-muted)]">
-          做法：佈雷密度 = 0, 10, 20, ..., 100<br/>
-          每個值 → 跑 50 場 MC → 統計勝率<br/>
-          總計 11 × 50 = 550 場模擬<br/>
-          輸出：折線圖 + 相關係數 + 轉折點 + 達 50% 勝率的門檻值
-        </div>
+      {/* 核心比較表 */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-[var(--color-border)]">
+              <th className="text-left py-2 pr-3 text-[var(--color-text-muted)] font-medium w-28">方法</th>
+              <th className="text-left py-2 pr-3 text-[var(--color-text-muted)] font-medium">回答的問題</th>
+              <th className="text-left py-2 pr-3 text-[var(--color-text-muted)] font-medium">誰決定參數怎麼變</th>
+              <th className="text-left py-2 pr-3 text-[var(--color-text-muted)] font-medium">一次動幾個</th>
+              <th className="text-left py-2 text-[var(--color-text-muted)] font-medium">輸出</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--color-border)]">
+            <tr>
+              <td className="py-2 pr-3 font-medium text-yellow-400">🎲 蒙地卡羅</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">「這個情境下，勝率是多少？分布如何？」</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">參數固定，戰場事件隨機</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">0（參數不動）</td>
+              <td className="py-2 text-[var(--color-text-muted)]">勝率 + 信賴區間</td>
+            </tr>
+            <tr>
+              <td className="py-2 pr-3 font-medium text-emerald-400">📈 敏感度</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">「這個參數往上調，勝率會跟著動嗎？」</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">分析師設定掃描範圍，系統逐步遞增</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">1個（控制變因）</td>
+              <td className="py-2 text-[var(--color-text-muted)]">折線圖 + 相關係數</td>
+            </tr>
+            <tr>
+              <td className="py-2 pr-3 font-medium text-blue-400">🔄 反事實</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">「換成這個條件，勝率差多少？」</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">分析師手動設計情境（你決定改什麼、改多少）</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">1～多個（視情境設計）</td>
+              <td className="py-2 text-[var(--color-text-muted)]">Δ勝率 + 顯著性</td>
+            </tr>
+            <tr>
+              <td className="py-2 pr-3 font-medium text-purple-400">🧠 ML重要性</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">「所有參數都可以動時，哪個最關鍵？」</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">演算法自動隨機探索，不需要你提假設</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">全部同時（隨機擾動）</td>
+              <td className="py-2 text-[var(--color-text-muted)]">特徵重要性排名</td>
+            </tr>
+            <tr>
+              <td className="py-2 pr-3 font-medium text-purple-400">🧠 ML聚類</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">「輸的時候，通常是哪種輸法？」</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">不改參數，對失敗案例做結構分類</td>
+              <td className="py-2 pr-3 text-[var(--color-text-muted)]">0（參數不動）</td>
+              <td className="py-2 text-[var(--color-text-muted)]">失敗模式分類</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <div className="border-t border-[var(--color-border)] pt-4">
-        <h4 className="font-bold text-emerald-400 mb-2">🔄 反事實分析（Counterfactual Analysis）</h4>
-        <p className="text-[var(--color-text-muted)]">
-          「如果...會怎樣？」的分析。選擇一個基線情境，定義多組假設修改（例如「增加佈雷至 80」
-          或「美國中度支援」），分別跑 MC 並比較與基線的勝率差異。
-          使用相同隨機種子確保差異來自參數變化而非隨機波動。
-        </p>
-        <div className="mt-2 bg-[#0d1117] rounded p-3 font-mono text-xs text-[var(--color-text-muted)]">
-          做法：基線情境 → 跑 100 場 MC (seed=42) → 勝率 31%<br/>
-          修改情境 A → 跑 100 場 MC (seed=42) → 勝率 45% → Δ = +14%<br/>
-          修改情境 B → 跑 100 場 MC (seed=42) → 勝率 52% → Δ = +21%<br/>
-          顯著性判斷：|Δ| {'>'} 基線信賴區間寬度 → 標記為顯著 ✱
-        </div>
-      </div>
+      {/* 各方法說明 */}
+      <div className="border-t border-[var(--color-border)] pt-4 space-y-4">
 
-      <div className="border-t border-[var(--color-border)] pt-4">
-        <h4 className="font-bold text-emerald-400 mb-2">🧠 ML 分析（Machine Learning）</h4>
-        <p className="text-[var(--color-text-muted)]">
-          兩項機器學習分析，使用 scikit-learn 函式庫：
-        </p>
-        <div className="mt-2 space-y-3">
-          <div>
-            <span className="font-medium text-purple-400">失敗模式聚類（K-Means）：</span>
-            <span className="text-[var(--color-text-muted)]">
-              篩選 PLA 勝利的模擬結果，用存活天數、ROC 殘餘兵力、PLA 殘餘兵力三個維度做 K-Means 聚類，
-              自動歸類出 3 種典型失敗模式（例如「快速突破潰敗」「兵力消耗殆盡」「防禦體系瓦解」）。
-            </span>
-          </div>
-          <div>
-            <span className="font-medium text-purple-400">關鍵因素分析（Random Forest）：</span>
-            <span className="text-[var(--color-text-muted)]">
-              隨機擾動 6 個參數各 20 組，每組跑 50 場 MC，共 1000 場。
-              用隨機森林迴歸模型學習「參數 → 勝率」的關係，
-              提取各參數的特徵重要性分數，找出影響勝率最大的關鍵槓桿。
-            </span>
-          </div>
+        <div>
+          <h4 className="font-bold text-yellow-400 mb-1">🎲 蒙地卡羅模擬（Monte Carlo）</h4>
+          <p className="text-[var(--color-text-muted)]">
+            所有參數固定不動，只讓戰場隨機事件（命中率、損傷判定）自然波動，重複跑 N 次，得出勝率分布。
+            這是其他所有分析方法的「底層引擎」——敏感度、反事實、ML 都是在不同的參數設定下各自跑一批蒙地卡羅。
+          </p>
+          <p className="text-[var(--color-text-muted)] mt-1 text-xs">
+            <span className="text-yellow-500">適合用在：</span>確認基線勝率、了解結果的不確定性範圍。
+          </p>
         </div>
-        <div className="mt-3 bg-[#0d1117] rounded p-3 font-mono text-xs text-[var(--color-text-muted)]">
-          注意：這三種分析都不是 AI / PyTorch / 強化學習。<br/>
-          它們是統計分析（MC + 信賴區間）和傳統機器學習（sklearn）。<br/>
-          RL 強化學習需要「動作空間」（部隊可以做什麼決策），<br/>
-          屬於未來的 Phase 4C，與本頁分析互補但不相同。
+
+        <div>
+          <h4 className="font-bold text-emerald-400 mb-1">📈 敏感度分析（Sensitivity Analysis）</h4>
+          <p className="text-[var(--color-text-muted)]">
+            每次只改一個參數，從最小值到最大值系統性掃描，其他參數鎖定在基線。
+            回答「方向」問題：佈雷密度從 0 拉到 100，勝率是線性上升、還是有邊際遞減？
+          </p>
+          <p className="text-[var(--color-text-muted)] mt-1 text-xs">
+            <span className="text-yellow-500">與蒙地卡羅的差別：</span>蒙地卡羅不動參數，敏感度系統性地動一個參數。<br/>
+            <span className="text-yellow-500">與反事實的差別：</span>敏感度是連續掃描曲線，反事實是點對點比較幾個特定情境。<br/>
+            <span className="text-yellow-500">限制：</span>一次只能看一個參數，無法捕捉參數之間的交互作用。
+          </p>
         </div>
+
+        <div>
+          <h4 className="font-bold text-blue-400 mb-1">🔄 反事實分析（Counterfactual Analysis）</h4>
+          <p className="text-[var(--color-text-muted)]">
+            你設計幾個具體情境（例如「美國重度支援」= 介入等級 0.9 + 情報品質 0.85 + 外援天數 60），
+            與基線用相同隨機種子對比，排除波動只看你設計的條件帶來的差異。
+            可以一次改多個參數，但<span className="text-white">所有改動都是你事先設計好的假設</span>。
+          </p>
+          <p className="text-[var(--color-text-muted)] mt-1 text-xs">
+            <span className="text-yellow-500">與ML重要性的關鍵差別：</span>反事實是「你提假設，系統幫你驗證」；ML是「你不提假設，演算法自己探索哪個參數重要」。
+            如果你不知道哪些因素重要，用ML；已經有明確政策選項要比較，用反事實。
+          </p>
+        </div>
+
+        <div>
+          <h4 className="font-bold text-purple-400 mb-1">🧠 ML 分析（Machine Learning）</h4>
+          <p className="text-[var(--color-text-muted)]">
+            <span className="font-medium text-purple-300">Random Forest 特徵重要性：</span>
+            同時對 6 個參數做隨機擾動，跑 20 組模擬，讓隨機森林模型自動學出哪個參數最能預測勝率。
+            你不需要事先指定「我要測這個情境」——演算法自己決定探索方向，最後給你一個重要性排名。
+          </p>
+          <p className="text-[var(--color-text-muted)] mt-2">
+            <span className="font-medium text-purple-300">K-Means 失敗模式：</span>
+            只取 PLA 獲勝的樣本，用存活天數與雙方剩餘戰力做聚類，找出幾種典型輸法。
+            不回答「怎麼贏」，而是回答「輸了的話，通常是哪一種輸法」，協助針對性補強弱點。
+          </p>
+          <p className="text-[var(--color-text-muted)] mt-1 text-xs">
+            <span className="text-yellow-500">注意：</span>這裡的 ML 是統計學習（sklearn Random Forest / K-Means），不是神經網路或強化學習。
+          </p>
+        </div>
+
       </div>
     </div>
   );
